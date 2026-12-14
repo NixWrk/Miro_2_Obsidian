@@ -1,0 +1,47 @@
+{
+  "nodes": [
+    {
+      "id": "pattern",
+      "type": "text",
+      "text": "Editable hatch",
+      "x": 0,
+      "y": 0,
+      "width": 250,
+      "height": 150
+    }
+  ],
+  "edges": [],
+  "miroCanvas": {
+    "schemaVersion": 1,
+    "localOverrides": {
+      "pattern": {
+        "vector": {
+          "viewBox": [
+            0,
+            0,
+            250,
+            150
+          ],
+          "purpose": "shape",
+          "patterns": [
+            {
+              "width": 8,
+              "height": 8,
+              "dataURL": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAfklEQVR4AWyPiw2DMBBDfXcdpJ2kHQUmo5uUTgKLHIeNQHxEpFOi+NlO3B5RiGg8otP5Ol6FFpl9GZ64We7A2yJ+1D4coDDisJzOBqvbCt/KfB0hBqw4nVNmq7dsBik7wBRWDUuiFBqUuAO6JKRNFaqagP8ZWFSwAb2+boZuBgAA///E172fAAAABklEQVQDAAPYLUh/YDNFAAAAAElFTkSuQmCC",
+              "futureTile": "preserved"
+            }
+          ],
+          "patternEnabled": true,
+          "paths": [
+            {
+              "d": "M0 0 L250 0 L250 150 L0 150 Z",
+              "fillPattern": 0,
+              "stroke": "#ae3ec9",
+              "strokeWidth": 3
+            }
+          ]
+        }
+      }
+    }
+  }
+}

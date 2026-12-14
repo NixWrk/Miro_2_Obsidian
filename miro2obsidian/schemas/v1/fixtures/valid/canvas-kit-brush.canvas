@@ -1,0 +1,74 @@
+{
+  "nodes": [
+    {
+      "id": "marker",
+      "type": "text",
+      "text": "",
+      "x": 0,
+      "y": 0,
+      "width": 80,
+      "height": 40
+    },
+    {
+      "id": "highlight",
+      "type": "text",
+      "text": "",
+      "x": 100,
+      "y": 0,
+      "width": 80,
+      "height": 40
+    }
+  ],
+  "edges": [],
+  "miroCanvas": {
+    "schemaVersion": 1,
+    "localOverrides": {
+      "marker": {
+        "brush": {
+          "version": 1,
+          "engine": "canvas-kit-marker",
+          "box": [
+            80,
+            40
+          ],
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              60,
+              30
+            ]
+          ],
+          "size": 2,
+          "color": "#1e1e1e",
+          "stabilization": 0
+        }
+      },
+      "highlight": {
+        "brush": {
+          "version": 1,
+          "engine": "canvas-kit-highlighter",
+          "box": [
+            80,
+            40
+          ],
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              60,
+              30
+            ]
+          ],
+          "size": 2,
+          "color": "#1e1e1e",
+          "stabilization": 1
+        }
+      }
+    }
+  }
+}

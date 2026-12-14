@@ -1,0 +1,46 @@
+{
+  "nodes": [],
+  "edges": [],
+  "miroCanvas": {
+    "schemaVersion": 1,
+    "connectors": {
+      "square": {
+        "id": "square",
+        "from": {
+          "type": "free",
+          "x": 0,
+          "y": 0
+        },
+        "to": {
+          "type": "free",
+          "x": 200,
+          "y": 100
+        },
+        "route": "straight",
+        "color": "#123456",
+        "width": 3,
+        "startCap": "square",
+        "endCap": "inverted_triangle"
+      },
+      "bar": {
+        "id": "bar",
+        "from": {
+          "type": "free",
+          "x": 0,
+          "y": 40
+        },
+        "to": {
+          "type": "free",
+          "x": 200,
+          "y": 140
+        },
+        "route": "curved",
+        "color": "#123456",
+        "width": 3,
+        "startCap": "filled_square",
+        "endCap": "bar",
+        "strokeStyle": "none"
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "nodes": [],
+  "edges": [],
+  "miroCanvas": {
+    "schemaVersion": 1,
+    "importProjections": {
+      "source:s": {
+        "nativeId": "deleted"
+      }
+    }
+  }
+}

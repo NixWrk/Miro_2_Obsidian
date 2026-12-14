@@ -1,0 +1,51 @@
+{
+  "nodes": [
+    {
+      "id": "sketch",
+      "type": "text",
+      "text": "Label",
+      "x": 0,
+      "y": 0,
+      "width": 160,
+      "height": 90
+    }
+  ],
+  "edges": [],
+  "miroCanvas": {
+    "schemaVersion": 1,
+    "localOverrides": {
+      "sketch": {
+        "vector": {
+          "purpose": "shape",
+          "viewBox": [
+            0,
+            0,
+            160,
+            90
+          ],
+          "paths": [
+            {
+              "d": "M0 0H160V90H0Z",
+              "fill": "#ffd8a8",
+              "future": true
+            }
+          ],
+          "sketch": {
+            "version": 1,
+            "shape": "rectangle",
+            "seed": 0,
+            "roughness": 1,
+            "strokeWidth": 2,
+            "strokeColor": "#1e1e1e",
+            "backgroundColor": "#ffd8a8",
+            "strokeStyle": "solid",
+            "fillStyle": "hachure",
+            "future": {
+              "keep": true
+            }
+          }
+        }
+      }
+    }
+  }
+}

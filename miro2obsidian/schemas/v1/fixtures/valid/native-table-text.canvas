@@ -1,0 +1,63 @@
+{
+  "nodes": [
+    {
+      "id": "table",
+      "type": "text",
+      "text": "| Name |\n| --- |\n| Value |",
+      "x": 0,
+      "y": 0,
+      "width": 120,
+      "height": 80
+    }
+  ],
+  "edges": [],
+  "miroCanvas": {
+    "schemaVersion": 1,
+    "localOverrides": {
+      "table": {
+        "table": {
+          "version": 1,
+          "nativeText": "| Name |\n| --- |\n| Value |",
+          "rows": [
+            {
+              "id": "r0",
+              "size": 40,
+              "future": "row"
+            },
+            {
+              "id": "r1",
+              "size": 40
+            }
+          ],
+          "columns": [
+            {
+              "id": "c0",
+              "size": 120
+            }
+          ],
+          "cells": {
+            "header": {
+              "rowId": "r0",
+              "columnId": "c0",
+              "text": "Name"
+            },
+            "value": {
+              "rowId": "r1",
+              "columnId": "c0",
+              "text": "Value",
+              "future": {
+                "keep": true
+              }
+            }
+          },
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "nodes": [
+    {
+      "id": "text",
+      "type": "text",
+      "x": 0,
+      "y": 0,
+      "width": 200,
+      "height": 200,
+      "text": "Native padded text"
+    }
+  ],
+  "edges": [],
+  "miroCanvas": {
+    "schemaVersion": 1,
+    "localOverrides": {
+      "text": {
+        "typography": {
+          "padding": {
+            "top": 16,
+            "right": 16,
+            "bottom": 16,
+            "left": 16,
+            "futurePad": "kept"
+          }
+        }
+      }
+    }
+  }
+}

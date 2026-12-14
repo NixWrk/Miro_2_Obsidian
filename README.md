@@ -254,6 +254,12 @@ The GUI supports four source choices:
 
 ### Choose an output format
 
+The local shared-schema draft also validates the plugin's editable contours,
+image appearance, exact group membership, native mindmap tree and native card
+corner policy. These additive fields keep schemaVersion 1 and never change
+miroSource. Schema publication and the plugin pin refresh remain pending;
+converter output commands are unchanged. [Draft contract](docs/NATIVE_EDITING_SCHEMA.md).
+
 The CLI retains its existing `advanced-canvas` default. The GUI starts with
 **Export data** (`raw-json`); **For Obsidian** starts with `miro-canvas` and
 shows the three Canvas formats. Plugin installation is opt-in for Advanced Canvas.

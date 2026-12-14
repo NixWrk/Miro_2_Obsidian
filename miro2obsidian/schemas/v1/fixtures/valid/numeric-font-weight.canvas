@@ -1,0 +1,32 @@
+{
+  "nodes": [
+    {
+      "id": "weighted",
+      "type": "text",
+      "text": "Medium source text",
+      "x": 0,
+      "y": 0,
+      "width": 240,
+      "height": 160
+    }
+  ],
+  "edges": [],
+  "miroCanvas": {
+    "schemaVersion": 1,
+    "localOverrides": {
+      "weighted": {
+        "typography": {
+          "fontFamily": "Inter",
+          "fontSize": 18.125,
+          "weight": 500.25,
+          "format": {
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strike": false
+          }
+        }
+      }
+    }
+  }
+}

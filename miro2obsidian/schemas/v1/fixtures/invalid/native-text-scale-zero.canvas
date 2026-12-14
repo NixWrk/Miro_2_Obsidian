@@ -1,0 +1,49 @@
+{
+  "nodes": [
+    {
+      "id": "scaled",
+      "type": "text",
+      "text": "Own **scaled** text",
+      "x": -200,
+      "y": -48,
+      "width": 200,
+      "height": 48,
+      "future": {
+        "keep": true
+      }
+    }
+  ],
+  "edges": [],
+  "future": {
+    "keep": true
+  },
+  "miroCanvas": {
+    "schemaVersion": 1,
+    "localOverrides": {
+      "scaled": {
+        "item": {
+          "type": "text"
+        },
+        "textScale": {
+          "version": 1,
+          "box": [
+            0,
+            48
+          ],
+          "future": {
+            "keep": true
+          }
+        },
+        "typography": {
+          "fontSize": 20
+        },
+        "future": {
+          "keep": true
+        }
+      }
+    },
+    "future": {
+      "keep": true
+    }
+  }
+}

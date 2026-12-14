@@ -26,7 +26,10 @@
       "board_schema": "valid",
       "miro_source_schema": "valid",
       "miro_canvas_schema": "valid",
-      "miro_canvas_validator": { "valid": true, "status": "valid" }
+      "miro_canvas_validator": {
+        "valid": true,
+        "status": "valid"
+      }
     },
     {
       "id": "future-fields-board",
@@ -35,7 +38,10 @@
       "board_schema": "valid",
       "miro_source_schema": "not_applicable",
       "miro_canvas_schema": "valid",
-      "miro_canvas_validator": { "valid": true, "status": "valid" }
+      "miro_canvas_validator": {
+        "valid": true,
+        "status": "valid"
+      }
     },
     {
       "id": "wrong-schema-version",
@@ -44,7 +50,10 @@
       "board_schema": "invalid",
       "miro_source_schema": "not_applicable",
       "miro_canvas_schema": "invalid",
-      "miro_canvas_validator": { "valid": false, "status": "unsupported" }
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "unsupported"
+      }
     },
     {
       "id": "duplicate-zorder",
@@ -53,7 +62,10 @@
       "board_schema": "invalid",
       "miro_source_schema": "not_applicable",
       "miro_canvas_schema": "invalid",
-      "miro_canvas_validator": { "valid": false, "status": "invalid" }
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
     },
     {
       "id": "binding-missing-sourceid",
@@ -62,7 +74,10 @@
       "board_schema": "invalid",
       "miro_source_schema": "not_applicable",
       "miro_canvas_schema": "invalid",
-      "miro_canvas_validator": { "valid": false, "status": "invalid" }
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
     },
     {
       "id": "non-numeric-rotation",
@@ -71,7 +86,10 @@
       "board_schema": "invalid",
       "miro_source_schema": "not_applicable",
       "miro_canvas_schema": "invalid",
-      "miro_canvas_validator": { "valid": false, "status": "invalid" }
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
     },
     {
       "id": "malformed-export-page",
@@ -80,7 +98,10 @@
       "board_schema": "invalid",
       "miro_source_schema": "not_applicable",
       "miro_canvas_schema": "invalid",
-      "miro_canvas_validator": { "valid": false, "status": "invalid" }
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
     },
     {
       "id": "malformed-connector",
@@ -89,7 +110,10 @@
       "board_schema": "invalid",
       "miro_source_schema": "not_applicable",
       "miro_canvas_schema": "invalid",
-      "miro_canvas_validator": { "valid": false, "status": "invalid" }
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
     },
     {
       "id": "source-item-missing-id",
@@ -117,6 +141,726 @@
       "miro_source_schema": "not_applicable",
       "miro_canvas_schema": "not_applicable",
       "miro_canvas_validator": null
+    },
+    {
+      "id": "pressure-stroke",
+      "path": "valid/pressure-stroke.canvas",
+      "description": "Variable width drawing with one width per point, retaining maximum width for older readers.",
+      "board_schema": "valid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "valid",
+      "miro_canvas_validator": {
+        "valid": true,
+        "status": "valid"
+      }
+    },
+    {
+      "id": "mindmap-decorations",
+      "path": "valid/mindmap-decorations.canvas",
+      "description": "Native branch boundaries, summaries, callouts and relative cubic controls with attached off-card anchors.",
+      "board_schema": "valid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "valid",
+      "miro_canvas_validator": {
+        "valid": true,
+        "status": "valid"
+      }
+    },
+    {
+      "id": "mindmap-decoration-offset",
+      "path": "invalid/mindmap-decoration-offset.canvas",
+      "description": "Callout normalized offset beyond the supported range must be refused.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "text-padding",
+      "path": "valid/text-padding.canvas",
+      "description": "Native bounded per-side text padding; unknown fields retained.",
+      "board_schema": "valid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "valid",
+      "miro_canvas_validator": {
+        "valid": true,
+        "status": "valid"
+      }
+    },
+    {
+      "id": "text-padding-missing-side",
+      "path": "invalid/text-padding-missing-side.canvas",
+      "description": "Authored text padding must provide all four bounded sides.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "frame-clipping",
+      "path": "valid/frame-clipping.canvas",
+      "description": "Explicit editable frame membership with clipping and unknown frame data.",
+      "board_schema": "valid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "valid",
+      "miro_canvas_validator": {
+        "valid": true,
+        "status": "valid"
+      }
+    },
+    {
+      "id": "frame-clipping-nonboolean",
+      "path": "invalid/frame-clipping-nonboolean.canvas",
+      "description": "Frame clipping must be a boolean.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "vector-pattern",
+      "path": "valid/vector-pattern.canvas",
+      "description": "Editable bounded PNG hatch with numeric contour reference.",
+      "board_schema": "valid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "valid",
+      "miro_canvas_validator": {
+        "valid": true,
+        "status": "valid"
+      }
+    },
+    {
+      "id": "vector-pattern-remote",
+      "path": "invalid/vector-pattern-remote.canvas",
+      "description": "Remote pattern images are not local vector data.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "card-shadow",
+      "path": "valid/card-shadow.canvas",
+      "description": "Bounded native card shadow layers.",
+      "board_schema": "valid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "valid",
+      "miro_canvas_validator": {
+        "valid": true,
+        "status": "valid"
+      }
+    },
+    {
+      "id": "card-shadow-blur",
+      "path": "invalid/card-shadow-blur.canvas",
+      "description": "A shadow blur cannot be negative.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "vector-paint-layers",
+      "path": "valid/vector-paint-layers.canvas",
+      "description": "Linked marker contours retain distinct background/foreground paint.",
+      "board_schema": "valid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "valid",
+      "miro_canvas_validator": {
+        "valid": true,
+        "status": "valid"
+      }
+    },
+    {
+      "id": "vector-paint-layer-invalid",
+      "path": "invalid/vector-paint-layer-invalid.canvas",
+      "description": "An unknown vector paint layer is rejected.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "vector-linked-path-invalid",
+      "path": "invalid/vector-linked-path-invalid.canvas",
+      "description": "A linked contour index cannot be negative.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "numeric-font-weight",
+      "path": "valid/numeric-font-weight.canvas",
+      "description": "Exact intermediate/variable font weight remains distinct from the bold flag.",
+      "board_schema": "valid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "valid",
+      "miro_canvas_validator": {
+        "valid": true,
+        "status": "valid"
+      }
+    },
+    {
+      "id": "numeric-font-weight-invalid",
+      "path": "invalid/numeric-font-weight-invalid.canvas",
+      "description": "A numeric font weight must be within CSS1..1000.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "native-arrow-caps",
+      "path": "valid/native-arrow-caps.canvas",
+      "description": "Editable native square, reversed triangle and bar ends on local connectors; source cap contract unchanged.",
+      "board_schema": "valid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "valid",
+      "miro_canvas_validator": {
+        "valid": true,
+        "status": "valid"
+      }
+    },
+    {
+      "id": "native-ink-appearance",
+      "path": "valid/native-ink-appearance.canvas",
+      "description": "Bounded native palette/content scaling/vector blur and stroke sizing contract.",
+      "board_schema": "valid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "valid",
+      "miro_canvas_validator": {
+        "valid": true,
+        "status": "valid"
+      }
+    },
+    {
+      "id": "content-scale-invalid",
+      "path": "invalid/content-scale-invalid.canvas",
+      "description": "Bounded native palette/content scaling/vector blur and stroke sizing contract.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "native-colors-invalid",
+      "path": "invalid/native-colors-invalid.canvas",
+      "description": "Bounded native palette/content scaling/vector blur and stroke sizing contract.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "vector-blur-invalid",
+      "path": "invalid/vector-blur-invalid.canvas",
+      "description": "Bounded native palette/content scaling/vector blur and stroke sizing contract.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "vector-stroke-scale-invalid",
+      "path": "invalid/vector-stroke-scale-invalid.canvas",
+      "description": "Bounded native palette/content scaling/vector blur and stroke sizing contract.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "object-blend-mode-invalid",
+      "path": "invalid/object-blend-mode-invalid.canvas",
+      "description": "Object blend mode must be a known bounded name.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "native-brush",
+      "path": "valid/native-brush.canvas",
+      "description": "Bounded source-independent editable brush recipe.",
+      "board_schema": "valid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "valid",
+      "miro_canvas_validator": {
+        "valid": true,
+        "status": "valid"
+      }
+    },
+    {
+      "id": "brush-pressure-invalid",
+      "path": "invalid/brush-pressure-invalid.canvas",
+      "description": "Bounded source-independent editable brush recipe.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "brush-version-invalid",
+      "path": "invalid/brush-version-invalid.canvas",
+      "description": "Bounded source-independent editable brush recipe.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "brush-taper-invalid",
+      "path": "invalid/brush-taper-invalid.canvas",
+      "description": "Bounded source-independent editable brush recipe.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "brush-path-extensions",
+      "path": "valid/brush-path-extensions.canvas",
+      "description": "Brush path extension payload survives disappearing generated contours.",
+      "board_schema": "valid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "valid",
+      "miro_canvas_validator": {
+        "valid": true,
+        "status": "valid"
+      }
+    },
+    {
+      "id": "brush-path-extensions-invalid",
+      "path": "invalid/brush-path-extensions-invalid.canvas",
+      "description": "Brush path extension payload survives disappearing generated contours.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "import-projections",
+      "path": "valid/import-projections.canvas",
+      "description": "Persistent import ownership survives removal of its native projection.",
+      "board_schema": "valid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "valid",
+      "miro_canvas_validator": {
+        "valid": true,
+        "status": "valid"
+      }
+    },
+    {
+      "id": "import-projections-invalid",
+      "path": "invalid/import-projections-invalid.canvas",
+      "description": "Persistent import ownership survives removal of its native projection.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "native-semantic-records",
+      "path": "valid/native-semantic-records.canvas",
+      "description": "D03 generated contract fixture; not source-authoring or visual acceptance.",
+      "board_schema": "valid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "valid",
+      "miro_canvas_validator": {
+        "valid": true,
+        "status": "valid"
+      }
+    },
+    {
+      "id": "native-tape-tile-zero",
+      "path": "invalid/native-tape-tile-zero.canvas",
+      "description": "D03 generated contract fixture; not source-authoring or visual acceptance.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "native-table-negative-size",
+      "path": "invalid/native-table-negative-size.canvas",
+      "description": "D03 generated contract fixture; not source-authoring or visual acceptance.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "native-text-negative-offset",
+      "path": "invalid/native-text-negative-offset.canvas",
+      "description": "D03 generated contract fixture; not source-authoring or visual acceptance.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "native-rough-gap-zero",
+      "path": "invalid/native-rough-gap-zero.canvas",
+      "description": "D03 generated contract fixture; not source-authoring or visual acceptance.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "native-embed-parent-path",
+      "path": "invalid/native-embed-parent-path.canvas",
+      "description": "D03 generated contract fixture; not source-authoring or visual acceptance.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "native-layout-unknown-kind",
+      "path": "invalid/native-layout-unknown-kind.canvas",
+      "description": "D03 generated contract fixture; not source-authoring or visual acceptance.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "native-source-reference-missing-id",
+      "path": "invalid/native-source-reference-missing-id.canvas",
+      "description": "D03 generated contract fixture; not source-authoring or visual acceptance.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "native-asset-invalid-hash",
+      "path": "invalid/native-asset-invalid-hash.canvas",
+      "description": "D03 generated contract fixture; not source-authoring or visual acceptance.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "native-source-record-future",
+      "path": "invalid/native-source-record-future.canvas",
+      "description": "D03 generated contract fixture; not source-authoring or visual acceptance.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "native-table-row-budget",
+      "path": "invalid/native-table-row-budget.canvas",
+      "description": "D03 generated contract fixture; not source-authoring or visual acceptance.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "native-connector-forms-future",
+      "path": "invalid/native-connector-forms-future.canvas",
+      "description": "B05 future conversion ownership refused; generated contract fixture.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "numeric-round-stroke",
+      "path": "valid/numeric-round-stroke.canvas",
+      "description": "Versioned bounded numeric ordered round paint; unknown fields retained.",
+      "board_schema": "valid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "valid",
+      "miro_canvas_validator": {
+        "valid": true,
+        "status": "valid"
+      }
+    },
+    {
+      "id": "future-round-stroke",
+      "path": "invalid/future-round-stroke.canvas",
+      "description": "Reject unsupported numeric round contract.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "noninert-round-stroke",
+      "path": "invalid/noninert-round-stroke.canvas",
+      "description": "Reject unsupported numeric round contract.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "native-table-text",
+      "path": "valid/native-table-text.canvas",
+      "description": "Native table text baseline and nested unknowns",
+      "board_schema": "valid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "valid",
+      "miro_canvas_validator": {
+        "valid": true,
+        "status": "valid"
+      }
+    },
+    {
+      "id": "native-table-text-invalid",
+      "path": "invalid/native-table-text-invalid.canvas",
+      "description": "Known native table baseline must be a string",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "canvas-kit-brush",
+      "path": "valid/canvas-kit-brush.canvas",
+      "description": "Checked CanvasKit marker/highlighter stabilization bounds",
+      "board_schema": "valid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "valid",
+      "miro_canvas_validator": {
+        "valid": true,
+        "status": "valid"
+      }
+    },
+    {
+      "id": "canvas-kit-brush-invalid",
+      "path": "invalid/canvas-kit-brush-invalid.canvas",
+      "description": "Checked CanvasKit marker/highlighter stabilization bounds",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "seeded-sketch",
+      "path": "valid/seeded-sketch.canvas",
+      "description": "Bounded deterministic numeric sketch recipe with nested unknowns",
+      "board_schema": "valid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "valid",
+      "miro_canvas_validator": {
+        "valid": true,
+        "status": "valid"
+      }
+    },
+    {
+      "id": "seeded-sketch-invalid",
+      "path": "invalid/seeded-sketch-invalid.canvas",
+      "description": "Bounded deterministic numeric sketch recipe with nested unknowns",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "geometric-recipe",
+      "path": "valid/geometric-recipe.canvas",
+      "description": "Independent geometric engine and future engine refusal",
+      "board_schema": "valid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "valid",
+      "miro_canvas_validator": {
+        "valid": true,
+        "status": "valid"
+      }
+    },
+    {
+      "id": "geometric-engine-invalid",
+      "path": "invalid/geometric-engine-invalid.canvas",
+      "description": "Independent geometric engine and future engine refusal",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "native-surface",
+      "path": "valid/native-surface.canvas",
+      "description": "Owned native surface and future profile refusal",
+      "board_schema": "valid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "valid",
+      "miro_canvas_validator": {
+        "valid": true,
+        "status": "valid"
+      }
+    },
+    {
+      "id": "native-surface-future",
+      "path": "invalid/native-surface-future.canvas",
+      "description": "Owned native surface and future profile refusal",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "native-tape-hsl-colors",
+      "path": "valid/native-tape-hsl-colors.canvas",
+      "description": "S06.02 safe exact Tape paint contract; not native authoring/visual proof.",
+      "board_schema": "valid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "valid",
+      "miro_canvas_validator": {
+        "valid": true,
+        "status": "valid"
+      }
+    },
+    {
+      "id": "native-tape-unsafe-color",
+      "path": "invalid/native-tape-unsafe-color.canvas",
+      "description": "S06.02 safe exact Tape paint contract; not native authoring/visual proof.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
+    },
+    {
+      "id": "native-text-scale",
+      "path": "valid/native-text-scale.canvas",
+      "description": "S06.03 scaled native text numeric reference box; schema fixture only, not native acceptance.",
+      "board_schema": "valid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "valid",
+      "miro_canvas_validator": {
+        "valid": true,
+        "status": "valid"
+      }
+    },
+    {
+      "id": "native-text-scale-zero",
+      "path": "invalid/native-text-scale-zero.canvas",
+      "description": "S06.03 scaled native text numeric reference box; schema fixture only, not native acceptance.",
+      "board_schema": "invalid",
+      "miro_source_schema": "not_applicable",
+      "miro_canvas_schema": "invalid",
+      "miro_canvas_validator": {
+        "valid": false,
+        "status": "invalid"
+      }
     }
   ]
 }

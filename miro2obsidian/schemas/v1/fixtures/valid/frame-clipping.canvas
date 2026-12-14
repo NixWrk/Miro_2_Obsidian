@@ -1,0 +1,43 @@
+{
+  "nodes": [
+    {
+      "id": "frame",
+      "type": "group",
+      "label": "Frame",
+      "x": 20,
+      "y": 20,
+      "width": 200,
+      "height": 160
+    },
+    {
+      "id": "card",
+      "type": "text",
+      "text": "Editable",
+      "x": -20,
+      "y": 60,
+      "width": 100,
+      "height": 80
+    }
+  ],
+  "edges": [],
+  "miroCanvas": {
+    "schemaVersion": 1,
+    "localOverrides": {
+      "frame": {
+        "groupMembers": [
+          "card"
+        ],
+        "clipChildren": true,
+        "futureFrame": {
+          "keep": true
+        },
+        "resizeChildren": false
+      }
+    },
+    "settings": {
+      "displayTheme": "dark",
+      "boardBackgroundColor": "#cbcfd4",
+      "boardGridVisible": false
+    }
+  }
+}

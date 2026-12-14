@@ -4,48 +4,99 @@
   "title": "miroCanvas v1",
   "description": "The plugin's own versioned metadata, kept under the root Canvas document's `miroCanvas` key. Mirrors the miro-canvas plugin's validateMiroCanvasMetadata (src/metadata.ts in NixWrk/Obsidian-Plugin---Miro-Canvas): unknown fields at every level are forward-compatible and never make an otherwise well-formed document invalid, so every object below keeps additionalProperties true unless the validator itself rejects the extra shape.",
   "type": "object",
-  "required": ["schemaVersion"],
+  "required": [
+    "schemaVersion"
+  ],
   "properties": {
     "schemaVersion": {
       "description": "Only version 1 is understood by this contract. A different integer is read by the plugin as 'unsupported', not 'invalid', but either way the document cannot be treated as today's v1 shape.",
       "const": 1
     },
-    "settings": { "$ref": "#/$defs/settings" },
-    "transform": { "$ref": "#/$defs/transform" },
+    "settings": {
+      "$ref": "#/$defs/settings"
+    },
+    "properties": {
+      "description": "Board properties indexed as frontmatter by the plugin; all values remain plain JSON.",
+      "type": "object",
+      "maxProperties": 256,
+      "additionalProperties": true
+    },
+    "nodeRedirects": {
+      "description": "Card links retained after encapsulation: former node id to its new board and node id.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "file",
+          "nodeId"
+        ],
+        "properties": {
+          "file": {
+            "type": "string",
+            "minLength": 1
+          },
+          "nodeId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "transform": {
+      "$ref": "#/$defs/transform"
+    },
     "bindings": {
       "description": "Canvas node id to the source item it shows.",
       "type": "object",
-      "additionalProperties": { "$ref": "#/$defs/binding" }
+      "additionalProperties": {
+        "$ref": "#/$defs/binding"
+      }
     },
     "zOrder": {
       "description": "Front-to-back (or back-to-front) draw order, by node id. No id repeats.",
       "type": "array",
-      "items": { "type": "string", "minLength": 1 },
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
       "uniqueItems": true
     },
     "decks": {
       "type": "array",
-      "items": { "$ref": "#/$defs/deck" }
+      "items": {
+        "$ref": "#/$defs/deck"
+      }
     },
     "localOverrides": {
       "description": "Canvas node id to the plugin's own presentation of it.",
       "type": "object",
-      "additionalProperties": { "$ref": "#/$defs/localOverride" }
+      "additionalProperties": {
+        "$ref": "#/$defs/localOverride"
+      }
     },
     "localComments": {
       "type": "array",
-      "items": { "$ref": "#/$defs/localComment" }
+      "items": {
+        "$ref": "#/$defs/localComment"
+      }
     },
     "freeAnchors": {
       "description": "Named anchors kept independent of any one node, edge, or comment.",
       "type": "object",
-      "additionalProperties": { "$ref": "#/$defs/freeAnchorEntry" }
+      "additionalProperties": {
+        "$ref": "#/$defs/freeAnchorEntry"
+      }
     },
-    "export": { "$ref": "#/$defs/exportState" },
+    "export": {
+      "$ref": "#/$defs/exportState"
+    },
     "commentPlaces": {
       "description": "Where a comment pin was moved to, by \"origin:id\". Always a fully-typed anchor.",
       "type": "object",
-      "additionalProperties": { "$ref": "#/$defs/typedAnchor" }
+      "additionalProperties": {
+        "$ref": "#/$defs/typedAnchor"
+      }
     },
     "commentAuthorNames": {
       "description": "Per-thread, per-message author aliases: thread id to message id to display name.",
@@ -69,8 +120,13 @@
       "additionalProperties": {
         "type": "object",
         "properties": {
-          "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
-          "locked": { "type": "boolean" }
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "locked": {
+            "type": "boolean"
+          }
         },
         "additionalProperties": true
       }
@@ -78,17 +134,76 @@
     "hiddenImportedComments": {
       "description": "Imported comment ids the plugin hides from the board.",
       "type": "array",
-      "items": { "type": "string", "minLength": 1, "maxLength": 512 }
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      }
     },
     "connectors": {
       "description": "Independent lines and arrows a native Canvas edge cannot represent, keyed by their own id.",
       "type": "object",
-      "additionalProperties": { "$ref": "#/$defs/boardConnector" }
+      "additionalProperties": {
+        "$ref": "#/$defs/boardConnector"
+      }
     },
     "connectorMigrationArchive": {
       "description": "Exact pre-migration node/override pairs for lines once drawn as nodes. Opaque archive; never read back by the validator.",
       "type": "object",
       "additionalProperties": true
+    },
+    "importProjections": {
+      "description": "Persistent one-way import ownership keyed by source ID, including diagnostic cards for valid source elements beyond target capacity. A nativeId absent from the board is a deleted projection and must not be recreated during repeat import. Source data remains immutable; source-limit diagnostics are recalculated on repeat import.",
+      "type": "object",
+      "maxProperties": 50000,
+      "propertyNames": {
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "nativeId",
+          "role"
+        ],
+        "properties": {
+          "nativeId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "role": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "importSources": {
+      "type": "object",
+      "maxProperties": 1000,
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/nativeImportSource"
+      }
+    },
+    "assetManifest": {
+      "type": "object",
+      "maxProperties": 10000,
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/nativeAsset"
+      }
     }
   },
   "additionalProperties": true,
@@ -99,21 +214,41 @@
     },
     "hexColorOrNull": {
       "oneOf": [
-        { "$ref": "#/$defs/hexColor" },
-        { "type": "null" }
+        {
+          "$ref": "#/$defs/hexColor"
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "paletteEntry": {
       "oneOf": [
-        { "$ref": "#/$defs/hexColor" },
+        {
+          "$ref": "#/$defs/hexColor"
+        },
         {
           "type": "object",
-          "required": ["color"],
+          "required": [
+            "color"
+          ],
           "properties": {
-            "color": { "$ref": "#/$defs/hexColor" },
-            "id": { "type": "string" },
-            "label": { "type": "string" },
-            "source": { "enum": ["miro", "obsidian", "custom"] }
+            "color": {
+              "$ref": "#/$defs/hexColor"
+            },
+            "id": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "source": {
+              "enum": [
+                "miro",
+                "obsidian",
+                "custom"
+              ]
+            }
           },
           "additionalProperties": true
         }
@@ -122,134 +257,783 @@
     "settings": {
       "type": "object",
       "properties": {
-        "displayTheme": { "enum": ["system", "light", "dark"] },
-        "reviewMode": { "type": "boolean" },
-        "showAttachmentNames": { "type": "boolean" },
-        "minimapVisible": { "type": "boolean" },
+        "displayTheme": {
+          "enum": [
+            "system",
+            "light",
+            "dark"
+          ]
+        },
+        "reviewMode": {
+          "type": "boolean"
+        },
+        "showAttachmentNames": {
+          "type": "boolean"
+        },
+        "minimapVisible": {
+          "type": "boolean"
+        },
         "palette": {
           "type": "array",
           "maxItems": 128,
-          "items": { "$ref": "#/$defs/paletteEntry" }
+          "items": {
+            "$ref": "#/$defs/paletteEntry"
+          }
         },
         "recentColors": {
           "type": "array",
           "maxItems": 12,
-          "items": { "$ref": "#/$defs/hexColor" }
+          "items": {
+            "$ref": "#/$defs/hexColor"
+          }
+        },
+        "boardBackgroundColor": {
+          "description": "An explicit opaque board background observed from the source or authored locally. Missing follows the selected board theme; card surfaces remain independent.",
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "boardGridVisible": {
+          "description": "Explicit visibility of the native Canvas grid paint. False retains an ungridded source; missing follows normal Canvas. Grid spacing and snapping remain native.",
+          "type": "boolean"
+        },
+        "nativeCanvasTheme": {
+          "description": "With the system display theme, preserve native Obsidian Canvas board colors and background instead of the Miro board palette. Explicit board background and explicit light/dark selection still take precedence. Used by copies of ordinary JSON Canvas and Advanced Canvas without existing plugin metadata.",
+          "type": "boolean"
         }
       },
       "additionalProperties": true
     },
     "transform": {
       "type": "object",
-      "required": ["scale", "offsetX", "offsetY"],
+      "required": [
+        "scale",
+        "offsetX",
+        "offsetY"
+      ],
       "properties": {
-        "scale": { "type": "number", "exclusiveMinimum": 0 },
-        "offsetX": { "type": "number" },
-        "offsetY": { "type": "number" }
+        "scale": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "offsetX": {
+          "type": "number"
+        },
+        "offsetY": {
+          "type": "number"
+        }
       },
       "additionalProperties": true
     },
     "binding": {
       "type": "object",
-      "required": ["sourceId", "role"],
+      "required": [
+        "sourceId",
+        "role"
+      ],
       "properties": {
-        "sourceId": { "type": "string", "minLength": 1 },
-        "role": { "type": "string", "minLength": 1 }
+        "sourceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1
+        }
       },
       "additionalProperties": true
     },
     "slide": {
       "type": "object",
       "properties": {
-        "id": { "type": "string", "minLength": 1 },
-        "sourceId": { "type": "string", "minLength": 1 },
-        "nodeId": { "type": "string", "minLength": 1 },
-        "syntheticLayout": { "type": "boolean" }
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "syntheticLayout": {
+          "type": "boolean"
+        }
       },
       "additionalProperties": true
     },
     "deck": {
       "type": "object",
       "properties": {
-        "id": { "type": "string", "minLength": 1 },
-        "sourceId": { "type": "string", "minLength": 1 },
-        "startNode": { "type": "string", "minLength": 1 },
-        "syntheticLayout": { "type": "boolean" },
-        "slides": { "type": "array", "items": { "$ref": "#/$defs/slide" } }
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "startNode": {
+          "type": "string",
+          "minLength": 1
+        },
+        "syntheticLayout": {
+          "type": "boolean"
+        },
+        "slides": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/slide"
+          }
+        }
       },
       "additionalProperties": true
     },
     "typographyFormat": {
       "oneOf": [
-        { "type": "string" },
+        {
+          "type": "string"
+        },
         {
           "type": "object",
           "properties": {
-            "bold": { "type": "boolean" },
-            "italic": { "type": "boolean" },
-            "underline": { "type": "boolean" },
-            "strike": { "type": "boolean" },
-            "strikethrough": { "type": "boolean" }
+            "bold": {
+              "type": "boolean"
+            },
+            "italic": {
+              "type": "boolean"
+            },
+            "underline": {
+              "type": "boolean"
+            },
+            "strike": {
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "type": "boolean"
+            }
           },
           "additionalProperties": true
         }
       ]
     },
-    "textAlignEnum": { "enum": ["left", "center", "right", "justify", "start", "end", "centre"] },
+    "textAlignEnum": {
+      "enum": [
+        "left",
+        "center",
+        "right",
+        "justify",
+        "start",
+        "end",
+        "centre"
+      ]
+    },
     "typography": {
       "type": "object",
       "properties": {
-        "fontFamily": { "type": "string", "minLength": 1, "maxLength": 128 },
-        "fontSize": { "type": "number", "minimum": 6, "maximum": 256 },
-        "format": { "$ref": "#/$defs/typographyFormat" },
-        "alignment": { "$ref": "#/$defs/textAlignEnum" },
+        "fontFamily": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "fontSize": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 4096
+        },
+        "format": {
+          "$ref": "#/$defs/typographyFormat"
+        },
+        "alignment": {
+          "$ref": "#/$defs/textAlignEnum"
+        },
         "fontWeight": {
           "oneOf": [
-            { "const": "normal" },
-            { "const": "bold" },
-            { "type": "integer", "minimum": 100, "maximum": 900, "multipleOf": 100 }
+            {
+              "const": "normal"
+            },
+            {
+              "const": "bold"
+            },
+            {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 900,
+              "multipleOf": 100
+            }
           ]
         },
-        "fontStyle": { "enum": ["normal", "italic"] },
-        "textDecoration": {
-          "enum": ["none", "underline", "line-through", "underline line-through", "line-through underline"]
+        "fontStyle": {
+          "enum": [
+            "normal",
+            "italic"
+          ]
         },
-        "textAlign": { "$ref": "#/$defs/textAlignEnum" },
-        "lineHeight": { "type": "number", "minimum": 0.5, "maximum": 4 },
-        "verticalAlign": { "enum": ["top", "center", "middle", "bottom"] }
+        "textDecoration": {
+          "enum": [
+            "none",
+            "underline",
+            "line-through",
+            "underline line-through",
+            "line-through underline"
+          ]
+        },
+        "textAlign": {
+          "$ref": "#/$defs/textAlignEnum"
+        },
+        "lineHeight": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 4
+        },
+        "verticalAlign": {
+          "enum": [
+            "top",
+            "center",
+            "middle",
+            "bottom"
+          ]
+        },
+        "padding": {
+          "type": "object",
+          "required": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "properties": {
+            "top": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000
+            },
+            "right": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000
+            },
+            "bottom": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000
+            },
+            "left": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000
+            }
+          },
+          "additionalProperties": true
+        },
+        "weight": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Exact CSS font weight, including variable-font values. Takes precedence over format.bold; an explicit bold toggle clears this exact value."
+        }
       },
       "additionalProperties": true
     },
     "colors": {
       "type": "object",
       "properties": {
-        "text": { "$ref": "#/$defs/hexColorOrNull" },
-        "fill": { "$ref": "#/$defs/hexColorOrNull" },
-        "border": { "$ref": "#/$defs/hexColorOrNull" },
-        "edge": { "$ref": "#/$defs/hexColorOrNull" },
-        "highlight": { "$ref": "#/$defs/hexColorOrNull" }
+        "text": {
+          "$ref": "#/$defs/hexColorOrNull"
+        },
+        "fill": {
+          "$ref": "#/$defs/hexColorOrNull"
+        },
+        "border": {
+          "$ref": "#/$defs/hexColorOrNull"
+        },
+        "edge": {
+          "$ref": "#/$defs/hexColorOrNull"
+        },
+        "highlight": {
+          "$ref": "#/$defs/hexColorOrNull"
+        }
       },
       "additionalProperties": true
     },
     "stickyColorToken": {
       "enum": [
-        "light_yellow", "yellow", "orange", "red", "light_pink", "pink", "light_blue", "violet",
-        "blue", "dark_blue", "cyan", "dark_green", "light_green", "green", "gray", "black", "white"
+        "light_yellow",
+        "yellow",
+        "orange",
+        "red",
+        "light_pink",
+        "pink",
+        "light_blue",
+        "violet",
+        "blue",
+        "dark_blue",
+        "cyan",
+        "dark_green",
+        "light_green",
+        "green",
+        "gray",
+        "black",
+        "white"
       ]
+    },
+    "localImageAppearance": {
+      "description": "Editable appearance of a native image file card. Crop coordinates are fractions of the original image before reflection.",
+      "type": "object",
+      "properties": {
+        "flipX": {
+          "type": "boolean"
+        },
+        "flipY": {
+          "type": "boolean"
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "crop": {
+          "type": "object",
+          "required": [
+            "x",
+            "y",
+            "width",
+            "height"
+          ],
+          "properties": {
+            "x": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0.001,
+              "maximum": 1
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0.001,
+              "maximum": 1
+            },
+            "circle": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "localVector": {
+      "description": "Editable card-local vector paths. Text stays in the native Canvas card; this record contains geometry and paint, never markup or executable content.",
+      "type": "object",
+      "if": { "required": ["layout"] },
+      "then": {
+        "required": ["purpose"],
+        "properties": {
+          "purpose": { "const": "shape" },
+          "viewBox": { "const": [0, 0, 100, 100] }
+        }
+      },
+      "required": [
+        "viewBox",
+        "paths"
+      ],
+      "properties": {
+        "purpose": {
+          "type": "string",
+          "enum": [
+            "drawing",
+            "shape"
+          ]
+        },
+        "layout": {
+          "const": "centered-circle",
+          "description": "Fit the square vector viewport to the native card's shorter side and center it. Default text padding leaves a centered square 70 percent as wide. Explicit typography padding takes precedence."
+        },
+        "viewBox": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "prefixItems": [
+            {
+              "type": "number",
+              "minimum": -1000000,
+              "maximum": 1000000
+            },
+            {
+              "type": "number",
+              "minimum": -1000000,
+              "maximum": 1000000
+            },
+            {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 32768
+            },
+            {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 32768
+            }
+          ],
+          "items": false
+        },
+        "paths": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4096,
+          "items": {
+            "$ref": "#/$defs/localVectorPath"
+          }
+        },
+        "erasures": {
+          "description": "Editable partial-eraser sweeps in local vector coordinates; uncut original contours remain intact.",
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "type": "object",
+            "required": [
+              "points",
+              "radius"
+            ],
+            "properties": {
+              "points": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 8192,
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000
+                }
+              },
+              "radius": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1000000
+              },
+              "transform": {
+                "type": "array",
+                "minItems": 6,
+                "maxItems": 6,
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000
+                }
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "groups": {
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "type": "object",
+            "properties": {
+              "parent": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4095
+              },
+              "opacity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "patterns": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/$defs/localVectorPattern"
+          }
+        },
+        "patternEnabled": {
+          "type": "boolean"
+        },
+        "blur": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 512
+        },
+        "brushPathExtensions": {
+          "description": "Unknown extension payload from generated brush paths that no longer have an output path at their original index. Restored to that index on later regeneration; never used as paint or geometry.",
+          "type": "object",
+          "maxProperties": 4096,
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "sketch": {
+          "$ref": "#/$defs/localSketch"
+        }
+      },
+      "additionalProperties": true
+    },
+    "localVectorPath": {
+      "type": "object",
+      "required": [
+        "d"
+      ],
+      "properties": {
+        "d": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 131072,
+          "pattern": "^[Mm][MmLlHhVvCcSsQqTtAaZz0-9eE+., \\t\\r\\n-]+$"
+        },
+        "group": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4095
+        },
+        "transform": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "items": {
+            "type": "number",
+            "minimum": -1000000,
+            "maximum": 1000000
+          }
+        },
+        "fill": {
+          "$ref": "#/$defs/vectorPaint"
+        },
+        "stroke": {
+          "$ref": "#/$defs/vectorPaint"
+        },
+        "fillRole": {
+          "enum": [
+            "fill",
+            "border",
+            "ink"
+          ]
+        },
+        "strokeRole": {
+          "enum": [
+            "fill",
+            "border",
+            "ink"
+          ]
+        },
+        "strokeWidth": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "fillOpacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "strokeOpacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "fillRule": {
+          "enum": [
+            "nonzero",
+            "evenodd"
+          ]
+        },
+        "lineCap": {
+          "enum": [
+            "butt",
+            "round",
+            "square"
+          ]
+        },
+        "lineJoin": {
+          "enum": [
+            "miter",
+            "round",
+            "bevel"
+          ]
+        },
+        "dashArray": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000
+          }
+        },
+        "dashOffset": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000
+        },
+        "fillPattern": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 31
+        },
+        "paintLayer": {
+          "type": "string",
+          "enum": [
+            "background",
+            "foreground"
+          ],
+          "description": "A background contour is painted below native cards in the shared board surface; its native card owns geometry and editing."
+        },
+        "sameGeometryAs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4095,
+          "description": "Earlier contour whose commands and transform this contour shares. Runtime validation rejects forward references and mismatches; point edits apply to the whole family."
+        },
+        "strokeScale": {
+          "type": "string",
+          "enum": [
+            "world",
+            "svg",
+            "screen"
+          ]
+        },
+        "layerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "roundStroke": {
+          "$ref": "#/$defs/roundStroke"
+        }
+      },
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "roundStroke"
+            ]
+          },
+          "then": {
+            "required": [
+              "fill",
+              "stroke",
+              "strokeWidth",
+              "lineCap",
+              "lineJoin"
+            ],
+            "properties": {
+              "d": {
+                "const": "M0 0L0 0"
+              },
+              "fill": {
+                "const": "none"
+              },
+              "strokeWidth": {
+                "const": 0
+              },
+              "lineCap": {
+                "const": "round"
+              },
+              "lineJoin": {
+                "const": "round"
+              },
+              "strokeScale": {
+                "const": "world"
+              }
+            },
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "sameGeometryAs"
+                  ]
+                },
+                {
+                  "required": [
+                    "fillPattern"
+                  ]
+                },
+                {
+                  "required": [
+                    "fillRole"
+                  ]
+                },
+                {
+                  "required": [
+                    "dashArray"
+                  ]
+                },
+                {
+                  "required": [
+                    "dashOffset"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "vectorPaint": {
+      "type": "string",
+      "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|none|transparent|black|white|red|green|blue|yellow|gray|grey|silver|maroon|purple|fuchsia|lime|olive|navy|teal|aqua)$"
     },
     "localStroke": {
       "type": "object",
-      "required": ["color", "width", "box", "points"],
+      "required": [
+        "color",
+        "width",
+        "box",
+        "points"
+      ],
       "properties": {
-        "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
-        "width": { "type": "number", "exclusiveMinimum": 0, "maximum": 1000 },
-        "opacity": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000
+        },
+        "opacity": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
         "box": {
           "type": "object",
-          "required": ["width", "height"],
+          "required": [
+            "width",
+            "height"
+          ],
           "properties": {
-            "width": { "type": "number", "exclusiveMinimum": 0, "maximum": 100000 },
-            "height": { "type": "number", "exclusiveMinimum": 0, "maximum": 100000 }
+            "width": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 100000
+            },
+            "height": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 100000
+            }
           },
           "additionalProperties": true
         },
@@ -257,33 +1041,97 @@
           "type": "array",
           "minItems": 4,
           "maxItems": 8192,
-          "items": { "type": "number" }
+          "items": {
+            "type": "number"
+          }
+        },
+        "widths": {
+          "description": "Optional width at each point, in board units. Its length equals points.length / 2; width remains the maximum for old readers and bounds.",
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 4096,
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1000
+          }
         },
         "breaks": {
           "type": "array",
-          "items": { "type": "integer", "exclusiveMinimum": 0 }
+          "items": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          }
         }
       },
       "additionalProperties": true
     },
     "localLine": {
       "type": "object",
-      "required": ["route", "color", "width", "box", "points"],
+      "required": [
+        "route",
+        "color",
+        "width",
+        "box",
+        "points"
+      ],
       "properties": {
-        "route": { "enum": ["straight", "elbowed", "curved"] },
-        "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
-        "width": { "type": "number", "exclusiveMinimum": 0, "maximum": 100 },
-        "headSize": { "type": "number", "minimum": 1, "maximum": 1000 },
-        "strokeStyle": { "enum": ["dashed", "dotted"] },
-        "startCap": { "type": "string", "pattern": "^[a-z_]{1,32}$" },
-        "endCap": { "type": "string", "pattern": "^[a-z_]{1,32}$" },
-        "block": { "const": true },
+        "route": {
+          "enum": [
+            "straight",
+            "elbowed",
+            "curved"
+          ]
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100
+        },
+        "headSize": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "strokeStyle": {
+          "enum": [
+            "dashed",
+            "dotted",
+            "none"
+          ]
+        },
+        "startCap": {
+          "type": "string",
+          "pattern": "^[a-z_]{1,32}$"
+        },
+        "endCap": {
+          "type": "string",
+          "pattern": "^[a-z_]{1,32}$"
+        },
+        "block": {
+          "const": true
+        },
         "box": {
           "type": "object",
-          "required": ["width", "height"],
+          "required": [
+            "width",
+            "height"
+          ],
           "properties": {
-            "width": { "type": "number", "exclusiveMinimum": 0, "maximum": 100000 },
-            "height": { "type": "number", "exclusiveMinimum": 0, "maximum": 100000 }
+            "width": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 100000
+            },
+            "height": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 100000
+            }
           },
           "additionalProperties": true
         },
@@ -291,87 +1139,536 @@
           "type": "array",
           "minItems": 4,
           "maxItems": 132,
-          "items": { "type": "number" }
+          "items": {
+            "type": "number"
+          }
         }
       },
       "additionalProperties": true
     },
     "localItem": {
       "type": "object",
-      "required": ["type"],
+      "required": [
+        "type"
+      ],
       "properties": {
-        "type": { "enum": ["text", "sticky_note", "code", "frame", "table", "drawing", "line"] },
-        "color": { "$ref": "#/$defs/stickyColorToken" },
-        "title": { "type": "string", "maxLength": 256 },
-        "stroke": { "$ref": "#/$defs/localStroke" },
-        "line": { "$ref": "#/$defs/localLine" }
+        "type": {
+          "enum": [
+            "text",
+            "sticky_note",
+            "code",
+            "frame",
+            "table",
+            "drawing",
+            "line"
+          ]
+        },
+        "color": {
+          "$ref": "#/$defs/stickyColorToken"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "stroke": {
+          "$ref": "#/$defs/localStroke"
+        },
+        "line": {
+          "$ref": "#/$defs/localLine"
+        }
       },
       "allOf": [
         {
-          "if": { "properties": { "type": { "const": "drawing" } }, "required": ["type"] },
-          "then": { "required": ["stroke"] },
-          "else": { "not": { "required": ["stroke"] } }
+          "if": {
+            "properties": {
+              "type": {
+                "const": "drawing"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "stroke"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "stroke"
+              ]
+            }
+          }
         },
         {
-          "if": { "properties": { "type": { "const": "line" } }, "required": ["type"] },
-          "then": { "required": ["line"] },
-          "else": { "not": { "required": ["line"] } }
+          "if": {
+            "properties": {
+              "type": {
+                "const": "line"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "line"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "line"
+              ]
+            }
+          }
         }
       ],
       "additionalProperties": true
     },
+    "excalidrawLink": {
+      "type": "string",
+      "maxLength": 8192,
+      "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]?://[^\\s]+|\\[\\[[^#|\\[\\]\\s][^|\\[\\]\\r\\n]*(?:\\|[^|\\[\\]\\r\\n]+)?\\]\\])$"
+    },
     "localOverride": {
       "type": "object",
       "properties": {
-        "typography": { "$ref": "#/$defs/typography" },
-        "colors": { "$ref": "#/$defs/colors" },
-        "locked": { "type": "boolean" },
-        "showAttachmentName": { "type": "boolean" },
-        "rotation": { "type": "number" },
-        "item": { "$ref": "#/$defs/localItem" },
-        "shape": {
-          "description": "The Miro shape a card is drawn as (rectangle, ellipse, a flowchart shape...); without the plugin it is a plain card. Not checked by the plugin's metadata validator; the renderer ignores what it does not know.",
+        "mindmap": {
+          "description": "Editable tree membership on ordinary native text nodes. The optional edgeId names the native parent-child edge; missing/deleted parents or edges detach a branch safely.",
           "type": "object",
+          "required": [
+            "parent"
+          ],
           "properties": {
-            "kind": { "type": "string", "minLength": 1 },
-            "fallback": { "type": "string" }
+            "parent": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "edgeId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "folded": {
+              "type": "boolean"
+            },
+            "side": {
+              "enum": [
+                "left",
+                "right"
+              ]
+            },
+            "order": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "layout": {
+              "enum": [
+                "tree",
+                "outline",
+                "table",
+                "fishbone"
+              ]
+            }
           },
           "additionalProperties": true
         },
-        "borderStyle": { "enum": ["solid", "dashed", "dotted", "none"] },
-        "borderWidth": { "type": "number", "minimum": 0 },
-        "connector": {
-          "description": "How a native edge is drawn beyond native Canvas: route, stroke, caps, width, label position and bends. Not checked by the plugin's metadata validator; values it does not know are ignored.",
+        "image": {
+          "$ref": "#/$defs/localImageAppearance"
+        },
+        "vector": {
+          "$ref": "#/$defs/localVector"
+        },
+        "opacity": {
+          "description": "Opacity of the complete painted native object, including its text and contours. Independent of per-path and image opacity.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "typography": {
+          "$ref": "#/$defs/typography"
+        },
+        "colors": {
+          "$ref": "#/$defs/colors"
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "showAttachmentName": {
+          "type": "boolean"
+        },
+        "rotation": {
+          "type": "number"
+        },
+        "customStyles": {
+          "description": "Named local CSS styles defined in the plugin settings, in application order.",
+          "type": "array",
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+          }
+        },
+        "groupMembers": {
+          "description": "Explicit membership of a native group, including native cards, groups, edges and independent connectors. When present, spatial containment does not add unrelated objects.",
+          "type": "array",
+          "maxItems": 100000,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "groupCollapse": {
+          "description": "Expanded size and members of a collapsed native group. Child positions are never removed.",
           "type": "object",
+          "required": [
+            "width",
+            "height",
+            "children"
+          ],
           "properties": {
-            "route": { "enum": ["straight", "elbowed", "curved"] },
-            "strokeStyle": { "enum": ["solid", "dashed", "dotted"] },
-            "startCap": { "type": "string" },
-            "endCap": { "type": "string" },
-            "width": { "type": "number", "minimum": 0 },
-            "headSize": { "type": "number", "minimum": 0 },
-            "labelT": { "type": "number", "minimum": 0, "maximum": 1 },
-            "color": { "type": ["string", "null"] },
-            "block": { "type": "boolean" },
-            "waypoints": {
+            "width": {
+              "type": "number",
+              "minimum": 1
+            },
+            "height": {
+              "type": "number",
+              "minimum": 1
+            },
+            "children": {
               "type": "array",
+              "maxItems": 100000,
+              "uniqueItems": true,
               "items": {
-                "type": "object",
-                "required": ["x", "y"],
-                "properties": { "x": { "type": "number" }, "y": { "type": "number" } }
+                "type": "string",
+                "minLength": 1
               }
             }
           },
           "additionalProperties": true
         },
+        "collapseStyle": {
+          "description": "Compact proxy keeps crossing lines; label-only hides the group face and every line attached to its hidden members.",
+          "enum": [
+            "compact",
+            "label"
+          ]
+        },
+        "item": {
+          "$ref": "#/$defs/localItem"
+        },
+        "shape": {
+          "description": "The Miro shape a card is drawn as (rectangle, ellipse, a flowchart shape...); without the plugin it is a plain card. Not checked by the plugin's metadata validator; the renderer ignores what it does not know.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fallback": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        },
+        "borderStyle": {
+          "enum": [
+            "solid",
+            "dashed",
+            "dotted",
+            "none"
+          ]
+        },
+        "borderWidth": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cornerRadius": {
+          "description": "Equal physical x/y corner radius for rectangular shapes, in board units; clamped to half the shorter side when painted.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "nativeCardCorners": {
+          "description": "Keep the native themed Obsidian card container instead of the plugin global new-card setting. An explicit numeric cornerRadius wins.",
+          "type": "boolean"
+        },
+        "connector": {
+          "description": "How a native edge is drawn beyond native Canvas: route, stroke, caps, width, label position and bends. Not checked by the plugin's metadata validator; values it does not know are ignored.",
+          "type": "object",
+          "properties": {
+            "route": {
+              "enum": [
+                "straight",
+                "elbowed",
+                "curved"
+              ]
+            },
+            "strokeStyle": {
+              "enum": [
+                "solid",
+                "dashed",
+                "dotted",
+                "none"
+              ]
+            },
+            "startCap": {
+              "type": "string"
+            },
+            "endCap": {
+              "type": "string"
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0
+            },
+            "headSize": {
+              "type": "number",
+              "minimum": 0
+            },
+            "labelT": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "color": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "block": {
+              "type": "boolean"
+            },
+            "waypoints": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "x",
+                  "y"
+                ],
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  }
+                }
+              }
+            },
+            "controlOffsets": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "object",
+                "required": [
+                  "x",
+                  "y"
+                ],
+                "properties": {
+                  "x": {
+                    "type": "number",
+                    "minimum": -100000,
+                    "maximum": 100000
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": -100000,
+                    "maximum": 100000
+                  }
+                },
+                "additionalProperties": true
+              }
+            }
+          },
+          "additionalProperties": true
+        },
+        "excalidrawLinks": {
+          "type": "object",
+          "description": "Editable links attached to the imported drawing element and its bound label. Each string retains the authored wiki link or HTTP(S) address.",
+          "minProperties": 1,
+          "properties": {
+            "element": { "$ref": "#/$defs/excalidrawLink" },
+            "label": { "$ref": "#/$defs/excalidrawLink" }
+          },
+          "additionalProperties": false
+        },
+        "connectorLabelLayout": {
+          "enum": ["middle-segment", "fit-body"],
+          "description": "Place an automatic caption at the middle route segment unless labelT is set, or wrap the caption to a straight arrow body."
+        },
         "connectorAnchors": {
           "description": "Where a native edge's ends really hold: a point on a card, on another line, or free on the board. Native Canvas only knows the card side each end leaves from.",
           "type": "object",
           "properties": {
-            "from": { "type": "object" },
-            "to": { "type": "object" }
+            "from": {
+              "type": "object",
+              "properties": {
+                "normalAngle": {
+                  "type": "number",
+                  "minimum": -180,
+                  "maximum": 180,
+                  "description": "Outward normal angle in unit-square card coordinates, degrees; divide its cosine/sine by current box width/height then rotate with the card. Absent derives the silhouette normal."
+                }
+              },
+              "$ref": "#/$defs/nodeAnchorLocalOffset"
+            },
+            "to": {
+              "type": "object",
+              "properties": {
+                "normalAngle": {
+                  "type": "number",
+                  "minimum": -180,
+                  "maximum": 180,
+                  "description": "Outward normal angle in unit-square card coordinates, degrees; divide its cosine/sine by current box width/height then rotate with the card. Absent derives the silhouette normal."
+                }
+              },
+              "$ref": "#/$defs/nodeAnchorLocalOffset"
+            }
           },
           "additionalProperties": true
+        },
+        "mindmapDecoration": {
+          "$ref": "#/$defs/mindmapDecoration"
+        },
+        "clipChildren": {
+          "description": "Clip explicitly captured group members and their descendants to the current rotated frame rectangle. Membership and source evidence remain editable and unchanged.",
+          "type": "boolean"
+        },
+        "resizeChildren": {
+          "description": "Whether resizing an explicitly captured native group scales its members. False retains source frame editing: resize only the frame, while move/rotation still carries its members. Missing keeps ordinary group scaling.",
+          "type": "boolean"
+        },
+        "shadow": {
+          "$ref": "#/$defs/cardShadow"
+        },
+        "groupAutoFit": {
+          "description": "Automatically fit explicitly captured native group bounds when its members change. Children keep their world positions; frames remain fixed unless explicitly enabled. False preserves manually sized groups. Preview and commit share one native history action.",
+          "type": "boolean"
+        },
+        "nativeColors": {
+          "description": "Theme-dependent native Canvas paint slots; explicit local color overrides win.",
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "enum": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "text",
+                "background",
+                "canvas"
+              ]
+            },
+            "fill": {
+              "type": "string",
+              "enum": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "text",
+                "background",
+                "canvas"
+              ]
+            },
+            "border": {
+              "type": "string",
+              "enum": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "text",
+                "background",
+                "canvas"
+              ]
+            }
+          },
+          "additionalProperties": true
+        },
+        "contentScale": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 100
+        },
+        "blendMode": {
+          "type": "string",
+          "enum": [
+            "normal",
+            "multiply",
+            "screen",
+            "theme-highlight"
+          ],
+          "description": "Owned object compositing. Theme highlight multiplies on light and screens on dark boards."
+        },
+        "textFlow": {
+          "type": "string",
+          "enum": [
+            "native",
+            "compact",
+            "point"
+          ],
+          "description": "Compact removes wrapper spacing; point preserves native Markdown spacers with unwrapped lines and visible overflow."
+        },
+        "nativeSvgContent": {
+          "type": "boolean",
+          "description": "Frameless SVG content remains native Markdown-rendered markup; it is not owned editable vector geometry."
+        },
+        "brush": {
+          "$ref": "#/$defs/localBrush"
+        },
+        "sourceRef": {
+          "$ref": "#/$defs/nativeSourceRef"
+        },
+        "tape": {
+          "$ref": "#/$defs/nativeTape"
+        },
+        "table": {
+          "$ref": "#/$defs/nativeTable"
+        },
+        "richText": {
+          "$ref": "#/$defs/nativeRichText"
+        },
+        "rough": {
+          "$ref": "#/$defs/nativeRough"
+        },
+        "embed": {
+          "$ref": "#/$defs/nativeEmbed"
+        },
+        "layout": {
+          "$ref": "#/$defs/nativeLayout"
+        },
+        "connectorForms": {
+          "$ref": "#/$defs/nativeConnectorForms"
+        },
+        "nativeSurface": {
+          "$ref": "#/$defs/nativeSurface"
+        },
+        "textScale": {
+          "$ref": "#/$defs/nativeTextScale"
         }
       },
       "additionalProperties": true
@@ -379,46 +1676,130 @@
     "typedAnchor": {
       "description": "An anchor whose `type` is present. Mirrors anchors.ts's normalizeAnchor exactly: only one of these five shapes is accepted.",
       "type": "object",
-      "required": ["type"],
+      "required": [
+        "type"
+      ],
       "oneOf": [
         {
           "type": "object",
-          "required": ["type", "x", "y"],
+          "required": [
+            "type",
+            "x",
+            "y"
+          ],
           "properties": {
-            "type": { "const": "free" },
-            "x": { "type": "number" },
-            "y": { "type": "number" }
+            "type": {
+              "const": "free"
+            },
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            }
           },
           "additionalProperties": true
         },
         {
           "type": "object",
-          "required": ["type", "nodeId", "u", "v"],
+          "required": [
+            "type",
+            "nodeId",
+            "u",
+            "v"
+          ],
           "properties": {
-            "type": { "enum": ["node", "image"] },
-            "nodeId": { "type": "string", "minLength": 1, "maxLength": 256 },
-            "u": { "type": "number", "minimum": 0, "maximum": 1 },
-            "v": { "type": "number", "minimum": 0, "maximum": 1 }
+            "type": {
+              "enum": [
+                "node",
+                "image"
+              ]
+            },
+            "nodeId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "u": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "v": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "offsetU": {
+              "type": "number",
+              "minimum": -10,
+              "maximum": 10
+            },
+            "offsetV": {
+              "type": "number",
+              "minimum": -10,
+              "maximum": 10
+            },
+            "normalAngle": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180,
+              "description": "Outward normal angle in unit-square card coordinates, degrees; divide its cosine/sine by current box width/height then rotate with the card. Absent derives the silhouette normal."
+            }
+          },
+          "additionalProperties": true,
+          "allOf": [
+            {
+              "$ref": "#/$defs/nodeAnchorLocalOffset"
+            }
+          ]
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "edgeId",
+            "t"
+          ],
+          "properties": {
+            "type": {
+              "const": "edge"
+            },
+            "edgeId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "t": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
           },
           "additionalProperties": true
         },
         {
           "type": "object",
-          "required": ["type", "edgeId", "t"],
+          "required": [
+            "type",
+            "commentId",
+            "origin"
+          ],
           "properties": {
-            "type": { "const": "edge" },
-            "edgeId": { "type": "string", "minLength": 1, "maxLength": 256 },
-            "t": { "type": "number", "minimum": 0, "maximum": 1 }
-          },
-          "additionalProperties": true
-        },
-        {
-          "type": "object",
-          "required": ["type", "commentId", "origin"],
-          "properties": {
-            "type": { "const": "comment" },
-            "commentId": { "type": "string", "minLength": 1, "maxLength": 256 },
-            "origin": { "enum": ["local", "imported"] }
+            "type": {
+              "const": "comment"
+            },
+            "commentId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "origin": {
+              "enum": [
+                "local",
+                "imported"
+              ]
+            }
           },
           "additionalProperties": true
         }
@@ -427,13 +1808,23 @@
     "anchorLenientXY": {
       "description": "A comment anchor. M0 allowed a bare {x, y} free point with no `type`; a typed anchor is validated in full.",
       "oneOf": [
-        { "$ref": "#/$defs/typedAnchor" },
+        {
+          "$ref": "#/$defs/typedAnchor"
+        },
         {
           "type": "object",
-          "not": { "required": ["type"] },
+          "not": {
+            "required": [
+              "type"
+            ]
+          },
           "properties": {
-            "x": { "type": "number" },
-            "y": { "type": "number" }
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            }
           },
           "additionalProperties": true
         }
@@ -442,15 +1833,29 @@
     "freeAnchorEntry": {
       "description": "A freeAnchors[id] entry. M0 allowed bare {x, y, u, v} with no `type`; a typed anchor is validated in full.",
       "oneOf": [
-        { "$ref": "#/$defs/typedAnchor" },
+        {
+          "$ref": "#/$defs/typedAnchor"
+        },
         {
           "type": "object",
-          "not": { "required": ["type"] },
+          "not": {
+            "required": [
+              "type"
+            ]
+          },
           "properties": {
-            "x": { "type": "number" },
-            "y": { "type": "number" },
-            "u": { "type": "number" },
-            "v": { "type": "number" }
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "u": {
+              "type": "number"
+            },
+            "v": {
+              "type": "number"
+            }
           },
           "additionalProperties": true
         }
@@ -459,102 +1864,1768 @@
     "commentReply": {
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "text": { "type": "string" },
-        "body": { "type": "string" },
-        "content": { "type": "string" },
-        "origin": { "type": "string" },
-        "createdAt": { "type": "string" },
-        "updatedAt": { "type": "string" },
-        "immutable": { "type": "boolean" },
-        "author": { "type": "object", "additionalProperties": true }
+        "id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        },
+        "immutable": {
+          "type": "boolean"
+        },
+        "author": {
+          "type": "object",
+          "additionalProperties": true
+        }
       },
       "additionalProperties": true
     },
     "localComment": {
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "sourceId": { "type": "string" },
-        "text": { "type": "string" },
-        "body": { "type": "string" },
-        "content": { "type": "string" },
-        "origin": { "type": "string" },
-        "resolved": { "type": "boolean" },
-        "createdAt": { "type": "string" },
-        "updatedAt": { "type": "string" },
-        "resolvedAt": { "oneOf": [{ "type": "string" }, { "type": "null" }] },
-        "immutable": { "type": "boolean" },
-        "author": { "type": "object", "additionalProperties": true },
-        "anchor": { "$ref": "#/$defs/anchorLenientXY" },
-        "replies": { "type": "array", "items": { "$ref": "#/$defs/commentReply" } }
+        "id": {
+          "type": "string"
+        },
+        "sourceId": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string"
+        },
+        "resolved": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        },
+        "resolvedAt": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "immutable": {
+          "type": "boolean"
+        },
+        "author": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "anchor": {
+          "$ref": "#/$defs/anchorLenientXY"
+        },
+        "replies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/commentReply"
+          }
+        }
       },
       "additionalProperties": true
     },
     "exportPage": {
       "type": "object",
-      "required": ["id", "x", "y", "width", "height"],
+      "required": [
+        "id",
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
       "properties": {
-        "id": { "type": "string", "minLength": 1 },
-        "x": { "type": "number", "minimum": -1000000, "maximum": 1000000 },
-        "y": { "type": "number", "minimum": -1000000, "maximum": 1000000 },
-        "width": { "type": "number", "exclusiveMinimum": 0, "maximum": 1000000 },
-        "height": { "type": "number", "exclusiveMinimum": 0, "maximum": 1000000 },
-        "name": { "type": "string", "maxLength": 256 }
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "x": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000
+        },
+        "y": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 256
+        }
       },
       "additionalProperties": true
     },
     "exportState": {
       "type": "object",
       "properties": {
-        "format": { "enum": ["a4", "a3", "letter", "16:9", "4:3", "free"] },
-        "orientation": { "enum": ["landscape", "portrait"] },
-        "quality": { "enum": ["standard", "high"] },
+        "format": {
+          "enum": [
+            "a4",
+            "a3",
+            "letter",
+            "16:9",
+            "4:3",
+            "free"
+          ]
+        },
+        "orientation": {
+          "enum": [
+            "landscape",
+            "portrait"
+          ]
+        },
+        "quality": {
+          "enum": [
+            "standard",
+            "high"
+          ]
+        },
         "pages": {
           "type": "array",
           "maxItems": 200,
-          "items": { "$ref": "#/$defs/exportPage" }
+          "items": {
+            "$ref": "#/$defs/exportPage"
+          }
         }
       },
       "additionalProperties": true
     },
     "connectorCap": {
       "enum": [
-        "none", "stealth", "rounded_stealth", "arrow", "filled_triangle", "triangle", "filled_diamond",
-        "diamond", "filled_oval", "oval", "erd_one", "erd_many", "erd_one_or_many", "erd_only_one",
-        "erd_zero_or_many", "erd_zero_or_one", "circle", "filled_circle", "er_one", "er_many", "er_one_or_many"
+        "none",
+        "stealth",
+        "rounded_stealth",
+        "arrow",
+        "filled_triangle",
+        "triangle",
+        "filled_diamond",
+        "diamond",
+        "filled_oval",
+        "oval",
+        "erd_one",
+        "erd_many",
+        "erd_one_or_many",
+        "erd_only_one",
+        "erd_zero_or_many",
+        "erd_zero_or_one",
+        "circle",
+        "filled_circle",
+        "er_one",
+        "er_many",
+        "er_one_or_many",
+        "square",
+        "filled_square",
+        "inverted_triangle",
+        "filled_inverted_triangle",
+        "bar"
       ]
     },
     "boardConnector": {
       "description": "An independent line or arrow. Mirrors board-connectors.ts's readBoardConnector.",
       "type": "object",
-      "required": ["id", "from", "to", "route", "color", "width", "startCap", "endCap"],
+      "required": [
+        "id",
+        "from",
+        "to",
+        "route",
+        "color",
+        "width",
+        "startCap",
+        "endCap"
+      ],
       "properties": {
-        "id": { "type": "string", "minLength": 1, "maxLength": 512 },
-        "from": { "$ref": "#/$defs/typedAnchor" },
-        "to": { "$ref": "#/$defs/typedAnchor" },
-        "route": { "enum": ["straight", "elbowed", "curved"] },
-        "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
-        "width": { "type": "number", "exclusiveMinimum": 0, "maximum": 1000 },
-        "headSize": { "type": "number", "minimum": 1, "maximum": 1000 },
-        "label": { "type": "string", "maxLength": 1024 },
-        "labelT": { "type": "number", "minimum": 0, "maximum": 1 },
-        "startCap": { "$ref": "#/$defs/connectorCap" },
-        "endCap": { "$ref": "#/$defs/connectorCap" },
-        "strokeStyle": { "enum": ["solid", "dashed", "dotted"] },
-        "block": { "const": true },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "from": {
+          "$ref": "#/$defs/typedAnchor"
+        },
+        "to": {
+          "$ref": "#/$defs/typedAnchor"
+        },
+        "route": {
+          "enum": [
+            "straight",
+            "elbowed",
+            "curved"
+          ]
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000
+        },
+        "headSize": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "labelT": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "startCap": {
+          "$ref": "#/$defs/connectorCap"
+        },
+        "endCap": {
+          "$ref": "#/$defs/connectorCap"
+        },
+        "strokeStyle": {
+          "enum": [
+            "solid",
+            "dashed",
+            "dotted",
+            "none"
+          ]
+        },
+        "block": {
+          "const": true
+        },
         "waypoints": {
           "type": "array",
           "maxItems": 64,
           "items": {
             "type": "object",
-            "required": ["x", "y"],
-            "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+            "required": [
+              "x",
+              "y"
+            ],
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "controlOffsets": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "required": [
+              "x",
+              "y"
+            ],
+            "properties": {
+              "x": {
+                "type": "number",
+                "minimum": -100000,
+                "maximum": 100000
+              },
+              "y": {
+                "type": "number",
+                "minimum": -100000,
+                "maximum": 100000
+              }
+            },
             "additionalProperties": true
           }
         }
       },
       "additionalProperties": true
+    },
+    "mindmapDecoration": {
+      "description": "Editable native decorations linked to mind map branches and callout targets. Derived geometry joins native history; source evidence is immutable.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "roots",
+            "padding"
+          ],
+          "properties": {
+            "kind": {
+              "const": "boundary"
+            },
+            "roots": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 5000,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              }
+            },
+            "padding": {
+              "type": "array",
+              "minItems": 4,
+              "maxItems": 4,
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1000
+              }
+            }
+          },
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "roots",
+            "labelId",
+            "side",
+            "gap",
+            "labelGap",
+            "labelOffsetY",
+            "width"
+          ],
+          "properties": {
+            "kind": {
+              "const": "summary"
+            },
+            "roots": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 5000,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              }
+            },
+            "labelId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "side": {
+              "enum": [
+                "left",
+                "right"
+              ]
+            },
+            "gap": {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "labelGap": {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "labelOffsetY": {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "width": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 1000
+            }
+          },
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "targetId",
+            "tailId",
+            "offset",
+            "point",
+            "baseWidth"
+          ],
+          "properties": {
+            "kind": {
+              "const": "callout"
+            },
+            "targetId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "tailId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "offset": {
+              "type": "object",
+              "required": [
+                "x",
+                "y"
+              ],
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": -10,
+                  "maximum": 10
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": -10,
+                  "maximum": 10
+                }
+              },
+              "additionalProperties": true
+            },
+            "point": {
+              "type": "object",
+              "required": [
+                "x",
+                "y"
+              ],
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": -10,
+                  "maximum": 10
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": -10,
+                  "maximum": 10
+                }
+              },
+              "additionalProperties": true
+            },
+            "baseWidth": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 1000
+            }
+          },
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "ownerId"
+          ],
+          "properties": {
+            "kind": {
+              "const": "tail"
+            },
+            "ownerId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          },
+          "additionalProperties": true
+        }
+      ]
+    },
+    "localVectorPattern": {
+      "type": "object",
+      "required": [
+        "width",
+        "height",
+        "dataURL"
+      ],
+      "properties": {
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 512
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 512
+        },
+        "dataURL": {
+          "type": "string",
+          "maxLength": 65536,
+          "pattern": "^data:image/png;base64,[A-Za-z0-9+/]+={0,2}$"
+        }
+      },
+      "additionalProperties": true
+    },
+    "cardShadow": {
+      "type": "object",
+      "required": [
+        "layers"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "layers": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "required": [
+              "offsetX",
+              "offsetY",
+              "blur",
+              "spread",
+              "color",
+              "opacity"
+            ],
+            "properties": {
+              "offsetX": {
+                "type": "number",
+                "minimum": -1000,
+                "maximum": 1000
+              },
+              "offsetY": {
+                "type": "number",
+                "minimum": -1000,
+                "maximum": 1000
+              },
+              "blur": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1000
+              },
+              "spread": {
+                "type": "number",
+                "minimum": -1000,
+                "maximum": 1000
+              },
+              "color": {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              "opacity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "inset": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "localBrush": {
+      "type": "object",
+      "required": [
+        "version",
+        "engine",
+        "box",
+        "points",
+        "size",
+        "color"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "engine": {
+          "enum": [
+            "round",
+            "freehand",
+            "soft",
+            "smooth",
+            "canvas-kit-marker",
+            "canvas-kit-highlighter"
+          ]
+        },
+        "box": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": 0.0001,
+            "maximum": 32768
+          }
+        },
+        "points": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10000,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 3,
+            "prefixItems": [
+              {
+                "type": "number",
+                "minimum": -1000000,
+                "maximum": 1000000
+              },
+              {
+                "type": "number",
+                "minimum": -1000000,
+                "maximum": 1000000
+              },
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            ],
+            "items": false
+          }
+        },
+        "size": {
+          "type": "number",
+          "minimum": 0.0001,
+          "maximum": 1000
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "tldrawSavedPressure": {
+          "type": "array", "minItems": 1, "maxItems": 10000,
+          "items": { "type": "number", "minimum": -0.005, "maximum": 1.255 },
+          "description": "Original packed XYZ readings, including bounded binary16 edge drift. Regeneration checks the normalized samples."
+        },
+        "tldrawPenRotation": {
+          "type": "number",
+          "description": "Angle in radians of the original single pen segment relative to its local frame."
+        },
+        "pressureScale": {
+          "const": 1.25,
+          "description": "Recover measured pen pressure by multiplying the stored unit sample by this scale."
+        },
+        "simulatePressure": {
+          "type": "boolean"
+        },
+        "handwriting": {
+          "type": "boolean"
+        },
+        "thinning": {
+          "type": "number",
+          "minimum": -0.99,
+          "maximum": 0.99
+        },
+        "smoothing": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 0.99
+        },
+        "streamline": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 0.99
+        },
+        "taperStart": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1600
+        },
+        "taperEnd": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1600
+        },
+        "hardness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "stabilization": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "additionalProperties": true,
+      "allOf": [{
+        "if": { "required": ["pressureScale"] },
+        "then": { "properties": { "engine": { "const": "freehand" }, "points": { "items": { "minItems": 3 } } } }
+      }],
+      "if": {
+        "properties": {
+          "engine": { "const": "soft" }
+        },
+        "required": ["engine"]
+      },
+      "else": {
+        "properties": {
+          "taperStart": { "maximum": 100 },
+          "taperEnd": { "maximum": 100 }
+        }
+      },
+      "description": "Editable brush recipe in card-local units; numeric vector remains the rendered fallback. Contour edits deactivate recipe regeneration."
+    },
+    "nativeSourceRef": {
+      "type": "object",
+      "required": [
+        "version",
+        "importId",
+        "sourceId",
+        "role"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "importId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "sourceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "additionalProperties": true
+    },
+    "nativeImportSource": {
+      "type": "object",
+      "required": [
+        "version",
+        "format",
+        "exactVersion",
+        "path",
+        "sha256",
+        "bytes"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "format": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "exactVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "formatVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024,
+          "pattern": "^(?![/\\\\])(?!.*(?:^|[/\\\\])\\.\\.(?:[/\\\\]|$))(?![A-Za-z]:)[^\\u0000-\\u001f\\u007f]+$"
+        },
+        "sha256": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1073741824
+        },
+        "originalAssetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "context": {
+          "type": "object",
+          "required": [],
+          "properties": {},
+          "additionalProperties": true
+        },
+        "observation": {
+          "type": "object",
+          "required": [
+            "sourceSHA256"
+          ],
+          "properties": {
+            "sourceSHA256": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024,
+              "pattern": "^(?![/\\\\])(?!.*(?:^|[/\\\\])\\.\\.(?:[/\\\\]|$))(?![A-Za-z]:)[^\\u0000-\\u001f\\u007f]+$"
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "nativeAsset": {
+      "type": "object",
+      "required": [
+        "version",
+        "path",
+        "sha256",
+        "bytes",
+        "mime"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024,
+          "pattern": "^(?![/\\\\])(?!.*(?:^|[/\\\\])\\.\\.(?:[/\\\\]|$))(?![A-Za-z]:)[^\\u0000-\\u001f\\u007f]+$"
+        },
+        "sha256": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1073741824
+        },
+        "mime": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z0-9.+-]+/[a-z0-9.+-]+$"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "originalSHA256": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "conversion": {
+          "enum": [
+            "identity",
+            "decoded-raster",
+            "svg-passive"
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "nativeTapePattern": {
+      "type": "object",
+      "required": [
+        "version",
+        "kind",
+        "tile",
+        "origin",
+        "angle",
+        "scale",
+        "opacity"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "kind": {
+          "enum": [
+            "solid",
+            "grid",
+            "confetti",
+            "checker",
+            "gingham",
+            "image"
+          ]
+        },
+        "tile": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": 0.0001,
+            "maximum": 32768
+          }
+        },
+        "origin": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": -1000000,
+            "maximum": 1000000
+          }
+        },
+        "angle": {
+          "type": "number",
+          "minimum": -360000,
+          "maximum": 360000
+        },
+        "scale": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": 0.0001,
+            "maximum": 1000
+          }
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "colors": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 8,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^(?:#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?|hsl\\(\\s*(?:[0-9](?:\\.[0-9]+)?|[1-9][0-9](?:\\.[0-9]+)?|[12][0-9]{2}(?:\\.[0-9]+)?|3[0-5][0-9](?:\\.[0-9]+)?|360(?:\\.0+)?)\\s*,\\s*(?:[0-9](?:\\.[0-9]+)?|[1-9][0-9](?:\\.[0-9]+)?|100(?:\\.0+)?)%\\s*,\\s*(?:[0-9](?:\\.[0-9]+)?|[1-9][0-9](?:\\.[0-9]+)?|100(?:\\.0+)?)%\\s*\\))$"
+          }
+        },
+        "imageAssetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "additionalProperties": true
+    },
+    "nativeTape": {
+      "type": "object",
+      "required": [
+        "version",
+        "active",
+        "box",
+        "edge",
+        "pattern"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "box": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": 0.0001,
+            "maximum": 32768
+          }
+        },
+        "edge": {
+          "enum": [
+            "straight",
+            "zigzag"
+          ]
+        },
+        "pattern": {
+          "$ref": "#/$defs/nativeTapePattern"
+        }
+      },
+      "additionalProperties": true
+    },
+    "nativeTableAxis": {
+      "type": "object",
+      "required": [
+        "id",
+        "size"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "size": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 32768
+        }
+      },
+      "additionalProperties": true
+    },
+    "nativeTableCell": {
+      "type": "object",
+      "required": [
+        "rowId",
+        "columnId",
+        "text"
+      ],
+      "properties": {
+        "rowId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "columnId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 65536
+        }
+      },
+      "additionalProperties": true
+    },
+    "nativeTable": {
+      "type": "object",
+      "required": [
+        "version",
+        "rows",
+        "columns",
+        "cells"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "rows": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/nativeTableAxis"
+          }
+        },
+        "columns": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 128,
+          "items": {
+            "$ref": "#/$defs/nativeTableAxis"
+          }
+        },
+        "cells": {
+          "type": "object",
+          "maxProperties": 16384,
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/nativeTableCell"
+          }
+        },
+        "nativeText": {
+          "type": "string",
+          "maxLength": 1048576,
+          "description": "Owned native Markdown baseline. A changed native node.text invalidates stale cell projections until explicitly rebased; never overwrites a native text edit."
+        }
+      },
+      "additionalProperties": true
+    },
+    "nativeTextSpan": {
+      "type": "object",
+      "required": [
+        "start",
+        "end",
+        "marks"
+      ],
+      "properties": {
+        "start": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1048576
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1048576
+        },
+        "marks": {
+          "type": "object",
+          "required": [],
+          "properties": {
+            "bold": {
+              "type": "boolean"
+            },
+            "italic": {
+              "type": "boolean"
+            },
+            "strike": {
+              "type": "boolean"
+            },
+            "code": {
+              "type": "boolean"
+            },
+            "underline": {
+              "type": "boolean"
+            },
+            "fontFamily": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "fontSize": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 4096
+            },
+            "color": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 9,
+              "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+            },
+            "href": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048,
+              "pattern": "^(https?://[^\\u0000-\\u001f\\u007f]+|[^:\\u0000-\\u001f\\u007f]+)$"
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "nativeRichText": {
+      "type": "object",
+      "required": [
+        "version",
+        "nativeText",
+        "spans"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "nativeText": {
+          "type": "string",
+          "maxLength": 1048576
+        },
+        "spans": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 16384,
+          "items": {
+            "$ref": "#/$defs/nativeTextSpan"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "nativeRough": {
+      "type": "object",
+      "required": [
+        "version",
+        "active",
+        "algorithm",
+        "algorithmVersion",
+        "seed",
+        "roughness",
+        "bowing",
+        "fillStyle",
+        "hachureAngle",
+        "hachureGap",
+        "fillWeight"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "algorithm": {
+          "enum": [
+            "roughjs"
+          ]
+        },
+        "algorithmVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "roughness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "bowing": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "fillStyle": {
+          "enum": [
+            "solid",
+            "hachure",
+            "cross-hatch",
+            "zigzag",
+            "dots",
+            "dashed",
+            "zigzag-line"
+          ]
+        },
+        "hachureAngle": {
+          "type": "number",
+          "minimum": -360000,
+          "maximum": 360000
+        },
+        "hachureGap": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 32768
+        },
+        "fillWeight": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 1000
+        }
+      },
+      "additionalProperties": true
+    },
+    "nativeEmbed": {
+      "type": "object",
+      "required": [
+        "version",
+        "file",
+        "target",
+        "title",
+        "interactive"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024,
+          "pattern": "^(?![/\\\\])(?!.*(?:^|[/\\\\])\\.\\.(?:[/\\\\]|$))(?![A-Za-z]:)[^\\u0000-\\u001f\\u007f]+$"
+        },
+        "target": {
+          "type": "object",
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "board",
+                "node",
+                "group",
+                "drawing",
+                "heading",
+                "block"
+              ]
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "additionalProperties": true
+        },
+        "view": {
+          "type": "object",
+          "required": [
+            "x",
+            "y",
+            "zoom"
+          ],
+          "properties": {
+            "x": {
+              "type": "number",
+              "minimum": -1000000,
+              "maximum": 1000000
+            },
+            "y": {
+              "type": "number",
+              "minimum": -1000000,
+              "maximum": 1000000
+            },
+            "zoom": {
+              "type": "number",
+              "minimum": 0.01,
+              "maximum": 100
+            }
+          },
+          "additionalProperties": true
+        },
+        "title": {
+          "enum": [
+            "auto",
+            "show",
+            "hide"
+          ]
+        },
+        "interactive": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
+    },
+    "nativeLayout": {
+      "type": "object",
+      "required": [
+        "version",
+        "roots",
+        "kind",
+        "gap",
+        "edge"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "roots": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10000,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "uniqueItems": true
+        },
+        "kind": {
+          "enum": [
+            "mindmap",
+            "right",
+            "left",
+            "tree",
+            "fishRight",
+            "fishLeft"
+          ]
+        },
+        "gap": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000
+          }
+        },
+        "edge": {
+          "enum": [
+            "curved",
+            "straight",
+            "elbowed"
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "nativeConnectorForms": {
+      "description": "One lossless inactive snapshot per connector representation; active geometry remains native edge or owned connector. Unknown payloads stay in their original form, no source snapshot mutation.",
+      "type": "object",
+      "required": [
+        "version",
+        "nativeEdge",
+        "independent"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "nativeEdge": {
+          "type": "object",
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "additionalProperties": true
+        },
+        "independent": {
+          "type": "object",
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "roundStroke": {
+      "type": "object",
+      "required": [
+        "version",
+        "size",
+        "points"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "size": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000
+        },
+        "points": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 10000,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 3,
+            "prefixItems": [
+              {
+                "type": "number",
+                "minimum": -1000000,
+                "maximum": 1000000
+              },
+              {
+                "type": "number",
+                "minimum": -1000000,
+                "maximum": 1000000
+              },
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            ],
+            "items": false
+          }
+        }
+      },
+      "additionalProperties": true,
+      "description": "Bounded ordered round segments; runtime enforces aggregate10000points/1MB typed data, inert d, fixed round paint and transformed coordinate safety. Every pressure and alpha overlap is preserved."
+    },
+    "localSketch": {
+      "type": "object",
+      "required": [
+        "version",
+        "shape",
+        "seed",
+        "roughness",
+        "strokeWidth",
+        "strokeColor",
+        "backgroundColor",
+        "strokeStyle",
+        "fillStyle"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "shape": {
+          "enum": [
+            "rectangle",
+            "ellipse",
+            "triangle",
+            "diamond",
+            "pentagon",
+            "hexagon",
+            "octagon",
+            "star",
+            "rhombus",
+            "rhombus-2",
+            "oval",
+            "trapezoid",
+            "arrow-right",
+            "arrow-left",
+            "arrow-up",
+            "arrow-down",
+            "x-box",
+            "check-box",
+            "heart"
+          ]
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "roughness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "strokeWidth": {
+          "type": "number",
+          "minimum": 0.0001,
+          "maximum": 1000
+        },
+        "strokeColor": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+            },
+            {
+              "const": "transparent"
+            }
+          ]
+        },
+        "backgroundColor": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+            },
+            {
+              "const": "transparent"
+            }
+          ]
+        },
+        "strokeStyle": {
+          "enum": [
+            "solid",
+            "dashed",
+            "dotted"
+          ]
+        },
+        "fillStyle": {
+          "enum": [
+            "solid",
+            "hachure",
+            "cross-hatch",
+            "zigzag",
+            "dots",
+            "dashed",
+            "zigzag-line"
+          ]
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "engine": {
+          "enum": [
+            "rough",
+            "geometry"
+          ]
+        }
+      },
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "engine"
+            ],
+            "properties": {
+              "engine": {
+                "const": "geometry"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "strokeStyle": {
+                "const": "solid"
+              },
+              "fillStyle": {
+                "const": "solid"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "shape": {
+                "enum": [
+                  "rectangle",
+                  "ellipse",
+                  "diamond"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "nativeSurface": {
+      "type": "object",
+      "required": [
+        "version",
+        "kind",
+        "shape"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "kind": {
+          "const": "advanced"
+        },
+        "shape": {
+          "enum": [
+            "pill",
+            "diamond",
+            "parallelogram",
+            "circle",
+            "predefined-process",
+            "document",
+            "database"
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "nativeTextScale": {
+      "type": "object",
+      "description": "Scaled native text reference box. Current typography.fontSize belongs to this width; resize rebases both atomically. Geometry/preview data never alters imported source evidence.",
+      "required": [
+        "version",
+        "box"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "box": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 32768
+          }
+        },
+        "active": {
+          "type": "boolean",
+          "description": "False disables scaling without discarding unknown recipe fields; omitted means enabled."
+        }
+      },
+      "additionalProperties": true
+    },
+    "anchorOffsetLocal": {
+      "type": "object",
+      "description": "Node-local offset in board units. Applied after fractional offsets and before the node rotation.",
+      "required": [
+        "x",
+        "y"
+      ],
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": -100000,
+          "maximum": 100000
+        },
+        "y": {
+          "type": "number",
+          "minimum": -100000,
+          "maximum": 100000
+        }
+      },
+      "additionalProperties": true
+    },
+    "nodeAnchorLocalOffset": {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "node"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "offsetLocal": {
+            "$ref": "#/$defs/anchorOffsetLocal"
+          }
+        }
+      }
     }
   }
 }

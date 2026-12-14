@@ -1,0 +1,68 @@
+{
+  "nodes": [
+    {
+      "id": "round",
+      "type": "text",
+      "text": "",
+      "x": 0,
+      "y": 0,
+      "width": 100,
+      "height": 30
+    }
+  ],
+  "edges": [],
+  "miroCanvas": {
+    "schemaVersion": 1,
+    "localOverrides": {
+      "round": {
+        "vector": {
+          "purpose": "drawing",
+          "viewBox": [
+            0,
+            0,
+            100,
+            30
+          ],
+          "paths": [
+            {
+              "d": "M0 0L0 0",
+              "fill": "none",
+              "stroke": "#12345680",
+              "strokeRole": "ink",
+              "strokeWidth": 0,
+              "lineCap": "round",
+              "lineJoin": "round",
+              "roundStroke": {
+                "version": 1,
+                "size": 6,
+                "points": [
+                  [
+                    0,
+                    10,
+                    0.05
+                  ],
+                  [
+                    50,
+                    5,
+                    0.9
+                  ],
+                  [
+                    100,
+                    10,
+                    0.95
+                  ]
+                ],
+                "future": {
+                  "keep": true
+                }
+              },
+              "future": [
+                1
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}

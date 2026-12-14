@@ -1,0 +1,183 @@
+{
+  "nodes": [
+    {
+      "id": "a",
+      "type": "text",
+      "x": 0,
+      "y": 100,
+      "width": 120,
+      "height": 40,
+      "text": "a"
+    },
+    {
+      "id": "b",
+      "type": "text",
+      "x": 160,
+      "y": 100,
+      "width": 120,
+      "height": 40,
+      "text": "b"
+    },
+    {
+      "id": "boundary",
+      "type": "group",
+      "x": 320,
+      "y": 100,
+      "width": 120,
+      "height": 40,
+      "label": "boundary"
+    },
+    {
+      "id": "bracket",
+      "type": "text",
+      "x": 480,
+      "y": 100,
+      "width": 120,
+      "height": 40,
+      "text": "bracket"
+    },
+    {
+      "id": "summary",
+      "type": "text",
+      "x": 640,
+      "y": 100,
+      "width": 120,
+      "height": 40,
+      "text": "summary"
+    },
+    {
+      "id": "callout",
+      "type": "text",
+      "x": 800,
+      "y": 100,
+      "width": 120,
+      "height": 40,
+      "text": "callout"
+    },
+    {
+      "id": "tail",
+      "type": "group",
+      "x": 960,
+      "y": 100,
+      "width": 120,
+      "height": 40,
+      "label": "tail"
+    }
+  ],
+  "edges": [
+    {
+      "id": "ab",
+      "fromNode": "a",
+      "toNode": "b",
+      "fromSide": "right",
+      "toSide": "left"
+    }
+  ],
+  "miroCanvas": {
+    "schemaVersion": 1,
+    "localOverrides": {
+      "a": {
+        "mindmap": {
+          "parent": null
+        }
+      },
+      "b": {
+        "mindmap": {
+          "parent": "a",
+          "edgeId": "ab"
+        }
+      },
+      "boundary": {
+        "groupMembers": [
+          "a",
+          "b"
+        ],
+        "mindmapDecoration": {
+          "kind": "boundary",
+          "roots": [
+            "a"
+          ],
+          "padding": [
+            8,
+            8,
+            8,
+            8
+          ],
+          "future": "preserved"
+        }
+      },
+      "bracket": {
+        "mindmapDecoration": {
+          "kind": "summary",
+          "roots": [
+            "a"
+          ],
+          "labelId": "summary",
+          "side": "right",
+          "gap": 8,
+          "labelGap": 3,
+          "labelOffsetY": 0,
+          "width": 18
+        }
+      },
+      "summary": {
+        "mindmap": {
+          "parent": null
+        }
+      },
+      "callout": {
+        "mindmapDecoration": {
+          "kind": "callout",
+          "targetId": "a",
+          "tailId": "tail",
+          "offset": {
+            "x": 11,
+            "y": -1.4
+          },
+          "point": {
+            "x": 0.5,
+            "y": 0
+          },
+          "baseWidth": 16
+        }
+      },
+      "tail": {
+        "mindmapDecoration": {
+          "kind": "tail",
+          "ownerId": "callout"
+        }
+      },
+      "ab": {
+        "connector": {
+          "route": "curved",
+          "controlOffsets": [
+            {
+              "x": 35,
+              "y": 10
+            },
+            {
+              "x": -35,
+              "y": -10
+            }
+          ]
+        },
+        "connectorAnchors": {
+          "from": {
+            "type": "node",
+            "nodeId": "a",
+            "u": 0.5,
+            "v": 1,
+            "offsetV": 0.24
+          },
+          "to": {
+            "type": "node",
+            "nodeId": "b",
+            "u": 0,
+            "v": 0.5,
+            "offsetU": -0.3
+          }
+        }
+      }
+    }
+  }
+}

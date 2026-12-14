@@ -1,0 +1,377 @@
+{
+  "nodes": [
+    {
+      "id": "sourceRef",
+      "type": "text",
+      "text": "Schema fixture — not source/native acceptance",
+      "x": 0,
+      "y": 0,
+      "width": 250,
+      "height": 150
+    },
+    {
+      "id": "table",
+      "type": "text",
+      "text": "Schema fixture — not source/native acceptance",
+      "x": 300,
+      "y": 0,
+      "width": 250,
+      "height": 150
+    },
+    {
+      "id": "tape",
+      "type": "text",
+      "text": "Schema fixture — not source/native acceptance",
+      "x": 600,
+      "y": 0,
+      "width": 250,
+      "height": 150
+    },
+    {
+      "id": "richText",
+      "type": "text",
+      "text": "Schema fixture — not source/native acceptance",
+      "x": 900,
+      "y": 0,
+      "width": 250,
+      "height": 150
+    },
+    {
+      "id": "rough",
+      "type": "text",
+      "text": "Schema fixture — not source/native acceptance",
+      "x": 1200,
+      "y": 0,
+      "width": 250,
+      "height": 150
+    },
+    {
+      "id": "embed",
+      "type": "text",
+      "text": "Schema fixture — not source/native acceptance",
+      "x": 1500,
+      "y": 0,
+      "width": 250,
+      "height": 150
+    },
+    {
+      "id": "layout",
+      "type": "text",
+      "text": "Schema fixture — not source/native acceptance",
+      "x": 1800,
+      "y": 0,
+      "width": 250,
+      "height": 150
+    }
+  ],
+  "edges": [],
+  "miroCanvas": {
+    "schemaVersion": 1,
+    "importSources": {
+      "src": {
+        "version": 1,
+        "format": "canvas-kit",
+        "exactVersion": "0.2.5",
+        "path": "Source board.canvas",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "bytes": 42,
+        "context": {
+          "theme": "dark",
+          "future": {
+            "sentinel": {
+              "keep": true
+            }
+          }
+        },
+        "observation": {
+          "sourceSHA256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "future": {
+            "sentinel": {
+              "keep": true
+            }
+          }
+        },
+        "future": {
+          "sentinel": {
+            "keep": true
+          }
+        }
+      }
+    },
+    "assetManifest": {
+      "blue": {
+        "version": 1,
+        "path": "Attachments/Blue tile.png",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "bytes": 77,
+        "mime": "image/png",
+        "width": 7,
+        "height": 3,
+        "future": {
+          "sentinel": {
+            "keep": true
+          }
+        }
+      }
+    },
+    "localOverrides": {
+      "sourceRef": {
+        "sourceRef": {
+          "version": 1,
+          "importId": "src",
+          "sourceId": "original table",
+          "role": "item",
+          "future": {
+            "sentinel": {
+              "keep": true
+            }
+          }
+        },
+        "future": {
+          "sentinel": {
+            "keep": true
+          }
+        }
+      },
+      "table": {
+        "table": {
+          "version": 1,
+          "rows": [
+            {
+              "id": "r1",
+              "size": 35,
+              "future": {
+                "sentinel": {
+                  "keep": true
+                }
+              }
+            },
+            {
+              "id": "r2",
+              "size": 58
+            }
+          ],
+          "columns": [
+            {
+              "id": "c1",
+              "size": 100
+            },
+            {
+              "id": "c2",
+              "size": 175
+            }
+          ],
+          "cells": {
+            "a": {
+              "rowId": "r1",
+              "columnId": "c1",
+              "text": "**Name**",
+              "future": {
+                "sentinel": {
+                  "keep": true
+                }
+              }
+            },
+            "b": {
+              "rowId": "r2",
+              "columnId": "c2",
+              "text": "42 | Русский 😀"
+            }
+          },
+          "future": {
+            "sentinel": {
+              "keep": true
+            }
+          }
+        },
+        "future": {
+          "sentinel": {
+            "keep": true
+          }
+        }
+      },
+      "tape": {
+        "tape": {
+          "version": 1,
+          "active": true,
+          "box": [
+            450,
+            42
+          ],
+          "edge": "zigzag",
+          "pattern": {
+            "version": 1,
+            "kind": "image",
+            "tile": [
+              16,
+              24
+            ],
+            "origin": [
+              -3,
+              9
+            ],
+            "angle": 30,
+            "scale": [
+              1,
+              0.5
+            ],
+            "opacity": 0.8,
+            "colors": [
+              "#123456"
+            ],
+            "imageAssetId": "blue",
+            "future": {
+              "sentinel": {
+                "keep": true
+              }
+            }
+          },
+          "future": {
+            "sentinel": {
+              "keep": true
+            }
+          }
+        },
+        "future": {
+          "sentinel": {
+            "keep": true
+          }
+        }
+      },
+      "richText": {
+        "richText": {
+          "version": 1,
+          "nativeText": "А😀a",
+          "spans": [
+            {
+              "start": 0,
+              "end": 1,
+              "marks": {
+                "bold": true,
+                "future": {
+                  "sentinel": {
+                    "keep": true
+                  }
+                }
+              }
+            },
+            {
+              "start": 1,
+              "end": 3,
+              "marks": {
+                "fontFamily": "Arial",
+                "href": "Related note.md#Header"
+              }
+            }
+          ],
+          "future": {
+            "sentinel": {
+              "keep": true
+            }
+          }
+        },
+        "future": {
+          "sentinel": {
+            "keep": true
+          }
+        }
+      },
+      "rough": {
+        "rough": {
+          "version": 1,
+          "active": true,
+          "algorithm": "roughjs",
+          "algorithmVersion": "4.6.6",
+          "seed": 42,
+          "roughness": 1,
+          "bowing": 1,
+          "fillStyle": "hachure",
+          "hachureAngle": -41,
+          "hachureGap": 4,
+          "fillWeight": 1,
+          "future": {
+            "sentinel": {
+              "keep": true
+            }
+          }
+        },
+        "future": {
+          "sentinel": {
+            "keep": true
+          }
+        }
+      },
+      "embed": {
+        "embed": {
+          "version": 1,
+          "file": "../private.md",
+          "target": {
+            "kind": "node",
+            "id": "native-card",
+            "future": {
+              "sentinel": {
+                "keep": true
+              }
+            }
+          },
+          "view": {
+            "x": -2,
+            "y": 35,
+            "zoom": 0.5,
+            "future": {
+              "sentinel": {
+                "keep": true
+              }
+            }
+          },
+          "title": "auto",
+          "interactive": true,
+          "future": {
+            "sentinel": {
+              "keep": true
+            }
+          }
+        },
+        "future": {
+          "sentinel": {
+            "keep": true
+          }
+        }
+      },
+      "layout": {
+        "layout": {
+          "version": 1,
+          "roots": [
+            "table"
+          ],
+          "kind": "fishRight",
+          "gap": [
+            90,
+            40
+          ],
+          "edge": "curved",
+          "future": {
+            "sentinel": {
+              "keep": true
+            }
+          }
+        },
+        "future": {
+          "sentinel": {
+            "keep": true
+          }
+        }
+      }
+    },
+    "future": {
+      "sentinel": {
+        "keep": true
+      }
+    }
+  },
+  "future": {
+    "sentinel": {
+      "keep": true
+    }
+  }
+}
