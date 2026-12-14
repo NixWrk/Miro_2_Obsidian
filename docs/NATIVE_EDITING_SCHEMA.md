@@ -43,7 +43,10 @@ contract would not assert that they are finished.
 Local additive draft (2026-10-12): `mindmapDecoration` discriminates native
 boundary/summary/callout/tail dependencies; root IDs, padding, summary placement
 and normalized callout offsets are bounded. Native/independent connector
-`controlOffsets` retains two relative cubic handles. Typed node/image anchors
+`controlOffsets` retains two relative cubic handles.
+The optional `lineCap` on a native edge override or an independent connector
+records a `round` or `butt` stroke ending. This is separate from arrowheads.
+Absent values preserve the existing defaults. Dotted lines keep round dots. Typed node/image anchors
 can retain bounded `offsetU`/`offsetV` outside their base unit-square anchor.
 Unknown fields and immutable source evidence survive. These fields support
 preview/commit/undo in the plugin; they do not claim full foreign editor parity.

@@ -1469,6 +1469,9 @@
                 }
               }
             },
+            "lineCap": {
+              "enum": ["butt", "round"]
+            },
             "controlOffsets": {
               "type": "array",
               "minItems": 2,
@@ -2151,6 +2154,9 @@
             },
             "additionalProperties": true
           }
+        },
+        "lineCap": {
+          "enum": ["butt", "round"]
         },
         "controlOffsets": {
           "type": "array",

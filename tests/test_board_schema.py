@@ -100,6 +100,13 @@ class SchemasAreValidDraft202012(unittest.TestCase):
             with self.subTest(native=native):
                 self.assertTrue(validate_canvas_metadata({"schemaVersion": 1, "localOverrides": {"node": {"nativeCardCorners": native}}}))
 
+    def test_connector_stroke_ends(self) -> None:
+        for cap in ("butt", "round", "square", 1, None):
+            with self.subTest(cap=cap):
+                override = {"connector": {"lineCap": cap, "future": "keep"}}
+                errors = validate_canvas_metadata({"schemaVersion": 1, "localOverrides": {"edge": override}})
+                self.assertEqual(bool(errors), cap not in ("butt", "round"))
+
     def test_native_object_opacity_contract(self) -> None:
         for opacity in [0, 0.45, 1]:
             self.assertEqual(validate_canvas_metadata({"schemaVersion": 1, "localOverrides": {"node": {"opacity": opacity, "future": "keep"}}}), [])
