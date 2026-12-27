@@ -1,0 +1,94 @@
+name: Complete v0.1.1
+on:
+  push:
+    branches: [codex/repository-cleanup]
+    paths: [.github/workflows/complete-011.yml]
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: b18799925ecaa80a53552e9ab5e352ccddc5191e
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip install pyinstaller==6.17.0
+      - name: Build
+        run: python -m PyInstaller release/miro2obsidian.spec --noconfirm
+      # A build that cannot find its own parts fails here, not on a user's
+      # computer. The desktop build has no console, so only its exit code
+      # speaks.
+      - name: Self-test
+        shell: bash
+        run: |
+          suffix=""
+          if [ "$RUNNER_OS" = "Windows" ]; then suffix=".exe"; fi
+          "dist/miro2obsidian$suffix" --self-test
+          "dist/miro2obsidian-gui$suffix" --self-test
+          "dist/miro2obsidian$suffix" --help > /dev/null
+      - name: Package
+        shell: bash
+        run: |
+          name="miro2obsidian-macos"
+          python release/package_docs.py "$name" --platform "macos"
+          cp dist/miro2obsidian "$name/"
+          cp -R "dist/Miro 2 Obsidian.app" "$name/"
+          ditto -c -k --keepParent "$name" "$name.zip"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: miro2obsidian-macos
+          path: |
+            miro2obsidian-macos.zip
+            miro2obsidian-macos.tar.gz
+          if-no-files-found: error
+
+  release:
+    needs: mac
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52160277180
+          path: artifacts
+          merge-multiple: true
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: needs.mac.result == 'success'
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          test -s artifacts/miro2obsidian-windows.zip
+          test -s artifacts/miro2obsidian-linux.tar.gz
+          (cd artifacts && sha256sum *.zip *.tar.gz > SHA256SUMS.txt)
+          cat > notes.md <<'NOTES'
+          Export a Miro board to a portable folder with JSON, comments, local assets and integrity checks. Obsidian Canvas conversion is optional.
+
+          - Choose automatic Web SDK transfer or keep the manual JSON workflow.
+          - Start with docs/start.html for illustrated Russian and English instructions and a sample board.
+          - Optional Miro MCP snapshots can supplement REST and Web SDK. Offline tests passed. Live MCP verification remains open because Miro returned HTTP 403 before sign-in. API coverage varies by board.
+
+          Выберите архив для своей системы и распакуйте его целиком. В Windows запустите miro2obsidian-gui.exe. Инструкция со скриншотами находится в docs/start.html. Автоматический и ручной экспорт доступны независимо от MCP. Живая проверка MCP пока ограничена ошибкой HTTP 403 до авторизации.
+          NOTES
+          gh release create "v0.1.1" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "Miro Full Exporter v0.1.1" \
+            --notes-file notes.md \
+            artifacts/*
