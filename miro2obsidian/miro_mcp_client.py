@@ -265,7 +265,7 @@ class MiroMcpClient:
         self._log("Connecting to Miro MCP…")
         result = self._rpc("initialize", {
             "protocolVersion": PROTOCOLS[0], "capabilities": {},
-            "clientInfo": {"name": "Miro Full Exporter", "version": "0.1.0"},
+            "clientInfo": {"name": "Miro Full Exporter", "version": "0.1.1"},
         })
         if result.get("protocolVersion") not in PROTOCOLS:
             raise MiroMcpError("Unsupported Miro MCP protocol version.")

@@ -91,9 +91,18 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           (cd artifacts && sha256sum *.zip *.tar.gz > SHA256SUMS.txt)
+          cat > notes.md <<'NOTES'
+          Export a Miro board to a portable folder with JSON, comments, local assets and integrity checks. Obsidian Canvas conversion is optional.
+
+          - Choose automatic Web SDK transfer or keep the manual JSON workflow.
+          - Start with docs/start.html for illustrated Russian and English instructions and a sample board.
+          - Optional Miro MCP snapshots can supplement REST and Web SDK. Offline tests passed. Live MCP verification remains open because Miro returned HTTP 403 before sign-in. API coverage varies by board.
+
+          Выберите архив для своей системы и распакуйте его целиком. В Windows запустите miro2obsidian-gui.exe. Инструкция со скриншотами находится в docs/start.html. Автоматический и ручной экспорт доступны независимо от MCP. Живая проверка MCP пока ограничена ошибкой HTTP 403 до авторизации.
+          NOTES
           gh release create "$GITHUB_REF_NAME" \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
             --title "Miro Full Exporter $GITHUB_REF_NAME" \
-            --notes-from-tag \
+            --notes-file notes.md \
             artifacts/*

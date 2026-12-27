@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "miro-2-obsidian"
-version = "0.1.0"
+version = "0.1.1"
 description = "Miro Full Exporter: portable public-API exports with provenance and optional Canvas conversion"
 readme = "README.md"
 requires-python = ">=3.13"
