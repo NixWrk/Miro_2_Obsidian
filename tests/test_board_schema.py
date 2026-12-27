@@ -93,6 +93,25 @@ class SchemasAreValidDraft202012(unittest.TestCase):
             self.assertTrue(validate_canvas_metadata(metadata), key)
             item[key] = previous
 
+    def test_arrow_label_reference_size(self) -> None:
+        local = {"tldrawArrowLabelSize": 40}
+        metadata = {"schemaVersion": 1, "localOverrides": {"edge": local}}
+        self.assertEqual(validate_canvas_metadata(metadata), [])
+        for bad in ["40", 0, 4097, True, None]:
+            with self.subTest(bad=bad):
+                local["tldrawArrowLabelSize"] = bad
+                self.assertTrue(validate_canvas_metadata(metadata))
+
+    def test_caption_paragraph_mark(self) -> None:
+        span = {"start": 2, "end": 3, "marks": {"paragraphBreak": True}}
+        rich = {"version": 1, "nativeText": "AB\nCD", "spans": [span]}
+        metadata = {"schemaVersion": 1, "localOverrides": {"edge": {"richText": rich}}}
+        self.assertEqual(validate_canvas_metadata(metadata), [])
+        for bad in ["true", 1, None, False]:
+            with self.subTest(bad=bad):
+                span["marks"] = {"paragraphBreak": bad}
+                self.assertTrue(validate_canvas_metadata(metadata))
+
     def test_native_card_corner_contract(self) -> None:
         for native in [True, False]:
             self.assertEqual(validate_canvas_metadata({"schemaVersion": 1, "localOverrides": {"node": {"nativeCardCorners": native, "cornerRadius": 8, "future": "keep"}}}), [])

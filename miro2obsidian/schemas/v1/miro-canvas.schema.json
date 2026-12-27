@@ -1510,6 +1510,12 @@
           },
           "additionalProperties": false
         },
+        "tldrawArrowLabelSize": {
+          "description": "Original caption size in board units. Together with the stroke width it identifies the SDK arc scale after a font edit.",
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 4096
+        },
         "connectorLabelLayout": {
           "enum": ["middle-segment", "fit-body"],
           "description": "Place an automatic caption at the middle route segment unless labelT is set, or wrap the caption to a straight arrow body."
@@ -3023,6 +3029,9 @@
           "type": "object",
           "required": [],
           "properties": {
+            "paragraphBreak": {
+              "const": true
+            },
             "bold": {
               "type": "boolean"
             },
