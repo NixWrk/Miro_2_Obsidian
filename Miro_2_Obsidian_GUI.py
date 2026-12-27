@@ -4,13 +4,16 @@ import os
 import json
 import re
 import threading
+from contextlib import ExitStack
 from dataclasses import dataclass
 from pathlib import Path
 from miro2obsidian.desktop_ui import filedialog, messagebox
 from typing import Callable
 
 from miro2obsidian import desktop_ui as ctk
-from miro2obsidian.export_methods import REST_AND_SDK, REST_ONLY
+from miro2obsidian.export_methods import (
+    MCP_HINT, MCP_ONLY, MCP_ONLY_HINT, REST_AND_SDK, REST_ONLY, SDK_AUTO, SDK_AUTO_HINT, SDK_FILE, WITH_MCP,
+)
 
 
 REPO_ROOT = Path(__file__).resolve().parent
@@ -43,6 +46,8 @@ from miro2obsidian.credential_store import (  # noqa: E402
     save_access_token,
 )
 from miro2obsidian.application import (  # noqa: E402
+    board_id_from_reference,
+    export_mcp_snapshot,
     pipeline_result_is_degraded,
     run_existing_json_pipeline,
     run_rest_experimental_pipeline,
@@ -60,9 +65,9 @@ MANUAL_WORKFLOW = "Manual"
 CODE_WORKFLOW = "Code automation"
 AGENT_WORKFLOW = "Agent"
 WORKFLOW_HINTS = {
-    MANUAL_WORKFLOW: "You control Miro and may supply a downloaded Web SDK JSON.",
-    CODE_WORKFLOW: "Code exports REST, assets, and Canvas; steps appear in the log.",
-    AGENT_WORKFLOW: "A configured agent handles browser steps; the app validates its output.",
+    MANUAL_WORKFLOW: "Start here for your first export. You choose the board and folder. The program saves the data, comments and attachments together.",
+    CODE_WORKFLOW: "Connect once. Choose a board link and a folder. The browser sends the board data directly to this app. Access is saved in your system account.",
+    AGENT_WORKFLOW: "A configured local agent opens one board in a separate browser. You may need to sign in or approve access. The program checks the result.",
 }
 BOARD_URL_RE = re.compile(r"https://miro\.com/app/board/(?P<id>[^/?#)]+)", flags=re.IGNORECASE)
 
@@ -114,13 +119,13 @@ def board_refs_from_file(path: Path) -> list[tuple[str, str]]:
 
 
 def safe_name(value: str) -> str:
-    cleaned = re.sub(r"[^0-9A-Za-z._=-]+", "_", value.strip())
+    cleaned = re.sub(r"[^\w.=-]+", "_", value.strip())
     cleaned = re.sub(r"_+", "_", cleaned).strip("._ ")
     return cleaned or "board"
 
 
 def board_output_name(label: str, board_id: str) -> str:
-    return f"{safe_name(label)}_{safe_name(board_id)}"
+    return f"{safe_name(label)[:72]}_{safe_name(board_id)}"
 
 
 def default_source_json_path(target_text: str, label: str, board_id: str) -> Path:
@@ -221,8 +226,8 @@ class MiroPipelineApp(ctk.CTk):
     def __init__(self) -> None:
         super().__init__()
         self.title("Miro Full Exporter")
-        self.geometry("1360x920")
-        self.minsize(1150, 760)
+        self.geometry("1150x700")
+        self.minsize(1000, 620)
 
         self.token: str | None = os.environ.get("MIRO_ACCESS_TOKEN")
         self.oauth_config: OAuthConfig | None = None
@@ -234,7 +239,7 @@ class MiroPipelineApp(ctk.CTk):
         self.selected_account_board_id = ""
 
         self._build_ui()
-        self._log("Ready. Default path: Miro board -> REST experimental JSON + assets -> Canvas.")
+        self._log("Ready to save your board to a folder.")
 
     def _build_ui(self) -> None:
         from miro2obsidian.desktop_wizard import GuidedWorkflow
@@ -424,23 +429,36 @@ class MiroPipelineApp(ctk.CTk):
         )
 
         ctk.CTkLabel(self.guided.sdk, text="Export method").grid(row=0, column=0, sticky="w", padx=8, pady=8)
-        self.export_method = ctk.CTkOptionMenu(self.guided.sdk, values=[REST_AND_SDK, REST_ONLY], command=lambda _value: self.guided.context())
+        self.export_method = ctk.CTkOptionMenu(self.guided.sdk, values=[REST_AND_SDK, WITH_MCP, REST_ONLY, MCP_ONLY], command=lambda _value: self.guided.context())
         self.export_method.set(REST_AND_SDK)
-        self.export_method.grid(row=0, column=1, columnspan=3, sticky="we", padx=8, pady=8)
+        self.export_method.grid(row=0, column=1, sticky="we", padx=8, pady=8)
+        self.websdk_choice = ctk.CTkOptionMenu(
+            self.guided.sdk, values=[SDK_AUTO, SDK_FILE], command=self.on_websdk_choice_changed,
+        )
+        self.websdk_choice.set(SDK_FILE)
+        self.websdk_choice.grid(row=0, column=2, columnspan=2, sticky="we", padx=8, pady=8)
+        self.websdk_auto_hint = ctk.CTkLabel(
+            self.guided.sdk, text=SDK_AUTO_HINT, wraplength=640, justify="left", anchor="w",
+        )
+        self.websdk_auto_hint.grid(row=1, column=0, columnspan=4, sticky="we", padx=12, pady=8)
+        self.mcp_hint = ctk.CTkLabel(self.guided.sdk, text=MCP_HINT, wraplength=620, justify="left", anchor="w")
+        self.mcp_hint.grid(row=5, column=0, columnspan=4, sticky="we", padx=12, pady=6)
+        self.mcp_only_hint = ctk.CTkLabel(self.guided.sdk, text=MCP_ONLY_HINT, wraplength=620, justify="left", anchor="w")
+        self.mcp_only_hint.grid(row=1, column=0, columnspan=4, sticky="we", padx=12, pady=8)
         self.websdk_file_label = ctk.CTkLabel(self.guided.sdk, text="Whole-board Web SDK JSON (required)")
-        self.websdk_file_label.grid(row=5, column=0, columnspan=4, sticky="w", padx=8, pady=(0, 8))
+        self.websdk_file_label.grid(row=2, column=0, columnspan=4, sticky="w", padx=8, pady=(0, 4))
         self.websdk_path = ctk.CTkEntry(self.guided.sdk, placeholder_text="Choose the downloaded whole-board JSON")
-        self.websdk_path.grid(row=6, column=0, columnspan=3, sticky="we", padx=8, pady=(0, 8))
+        self.websdk_path.grid(row=3, column=0, columnspan=3, sticky="we", padx=8, pady=(0, 8))
         self.websdk_browse = ctk.CTkButton(self.guided.sdk, text="Browse", command=self.pick_websdk_file)
         self.websdk_browse.grid(
-            row=6, column=3, columnspan=1, sticky="we", padx=8, pady=(0, 8)
+            row=3, column=3, columnspan=1, sticky="we", padx=8, pady=(0, 8)
         )
         from miro2obsidian.desktop_websdk_help import WebSDKHelp
 
         self.websdk_help = WebSDKHelp(self, self.guided.sdk)
 
         self.workflow_hint = ctk.CTkLabel(
-            scenario, text=WORKFLOW_HINTS[MANUAL_WORKFLOW], anchor="w", text_color="gray60", wraplength=470, justify="left"
+            scenario, text=WORKFLOW_HINTS[MANUAL_WORKFLOW], anchor="w", wraplength=600, justify="left"
         )
         self.workflow_hint.grid(row=6, column=0, columnspan=4, sticky="we", padx=12, pady=(10, 8))
         self.agent_settings_button = ctk.CTkButton(
@@ -455,6 +473,11 @@ class MiroPipelineApp(ctk.CTk):
         progress.grid_rowconfigure(8, weight=1)
         self.on_source_mode_changed(ACCOUNT_SOURCE_MODE)
         self.guided.finish()
+
+    def destroy(self) -> None:
+        if hasattr(self, "websdk_help"):
+            self.websdk_help.stop_server()
+        super().destroy()
 
     def _log(self, message: str) -> None:
         def append() -> None:
@@ -504,7 +527,9 @@ class MiroPipelineApp(ctk.CTk):
         with self.token_lock:
             mode = self.__dict__.get("active_workflow_mode", MANUAL_WORKFLOW)
             persistent = mode in {CODE_WORKFLOW, AGENT_WORKFLOW}
-            if not self.token and persistent:
+            # Explicit setup always authorizes the selected app. A cancelled
+            # attempt must leave the previous system connection intact.
+            if not self.token and persistent and self.oauth_config is None:
                 try:
                     self.token = load_access_token()
                 except CredentialStoreUnavailable as exc:
@@ -647,7 +672,12 @@ class MiroPipelineApp(ctk.CTk):
         if path:
             self._set_entry(self.websdk_path, path)
 
+    def on_websdk_choice_changed(self, choice: str) -> None:
+        self.guided.context()
+        self.guided.error.configure(text="")
+
     def on_workflow_mode_changed(self, mode: str) -> None:
+        self.websdk_choice.set(SDK_AUTO if mode == CODE_WORKFLOW else SDK_FILE)
         self.active_workflow_mode = mode
         self.workflow_hint.configure(text=WORKFLOW_HINTS.get(mode, ""))
         self.agent_settings_button.configure(state="normal" if mode == AGENT_WORKFLOW else "disabled")
@@ -774,6 +804,8 @@ class MiroPipelineApp(ctk.CTk):
         min_font_px: int,
         options: ConversionOptions,
         websdk_json: Path | None = None,
+        websdk_auto: bool = False,
+        mcp_client=None,
         narrate: bool = False,
     ):
         def log_step(message: str) -> None:
@@ -801,6 +833,8 @@ class MiroPipelineApp(ctk.CTk):
             attachment_dir=attachment_dir,
             share_attachments=options.share_attachments,
             websdk_json=websdk_json,
+            websdk_auto=websdk_auto,
+            miro_mcp=mcp_client is not None, mcp_client=mcp_client,
             logger=log_step,
         )
 
@@ -819,7 +853,13 @@ class MiroPipelineApp(ctk.CTk):
                 self.guided.context()
                 self.guided.error.configure(text=export_error)
                 return
-            websdk_path_text = self.websdk_path.get().strip() if source_mode in {ACCOUNT_SOURCE_MODE, URL_SOURCE_MODE} and self.export_method.get() == REST_AND_SDK else ""
+            live = source_mode in MIRO_EXPORT_MODES and workflow_mode != AGENT_WORKFLOW
+            method = self.export_method.get()
+            combined = live and method in {REST_AND_SDK, WITH_MCP}
+            snapshot_only = live and method == MCP_ONLY
+            include_mcp = live and method == WITH_MCP
+            automatic = combined and self.websdk_choice.get() == SDK_AUTO
+            websdk_path_text = self.websdk_path.get().strip() if combined and not automatic else ""
             if websdk_path_text and workflow_mode != AGENT_WORKFLOW and source_mode not in {ACCOUNT_SOURCE_MODE, URL_SOURCE_MODE}:
                 raise ValueError("Web SDK JSON can be paired with one Miro board at a time.")
             if websdk_path_text and workflow_mode != AGENT_WORKFLOW and not Path(websdk_path_text).is_file():
@@ -829,6 +869,8 @@ class MiroPipelineApp(ctk.CTk):
             account_board_id = self.selected_account_board_id
             account_label = self._selected_board_label() if source_mode == ACCOUNT_SOURCE_MODE else ""
             raw_export = self.output_format.get() == RAW_JSON
+            if snapshot_only and not raw_export:
+                raise ValueError("Choose Export data for an MCP snapshot. Canvas needs REST + Web SDK.")
             min_font_px = 8 if raw_export else int(self.min_font_px.get().strip() or "8")
             profile = ViewProfile() if raw_export else ViewProfile(
                 min_zoom=float(self.min_zoom.get().strip() or "0.12"),
@@ -851,12 +893,25 @@ class MiroPipelineApp(ctk.CTk):
             show_error_later(self.after, "Pipeline failed", exc)
             return
 
-        self.run_button.configure(state="disabled")
+        self.guided.set_busy(True)
 
         def worker() -> None:
+            connections = ExitStack()
             try:
                 run_results = []
                 target_dir = Path(target_text)
+                if snapshot_only:
+                    path, coverage = export_mcp_snapshot(
+                        account_board_id if source_mode == ACCOUNT_SOURCE_MODE else board_text,
+                        target_dir, logger=self._log,
+                    )
+                    self.after(0, lambda: self.guided.show_mcp_result(path, coverage))
+                    return
+                mcp_client = None
+                if include_mcp:
+                    from miro2obsidian.miro_mcp_client import MiroMcpClient
+
+                    mcp_client = connections.enter_context(MiroMcpClient(logger=self._log))
                 if options.output_format == RAW_JSON:
                     vault_root = None
                     attachment_dir = None
@@ -918,7 +973,7 @@ class MiroPipelineApp(ctk.CTk):
                     self._log("Code: checking the destination and selected source.")
                     if source_mode == JSON_SOURCE_MODE:
                         self._log("Code: reading local JSON; Miro access is unnecessary.")
-                    elif not websdk_path_text:
+                    elif not automatic and not websdk_path_text:
                         self._log("Code: this run will use REST only; no Web SDK capture was selected.")
 
                 if source_mode == JSON_SOURCE_MODE:
@@ -953,6 +1008,7 @@ class MiroPipelineApp(ctk.CTk):
                     source_root = target_dir / "_miro_sources"
                     last_result = None
                     for index, (ref_id, label) in enumerate(refs, start=1):
+                        ref_id = board_id_from_reference(ref_id)
                         output_name = board_output_name(label, ref_id)
                         board_dir = target_dir / output_name
                         board_json = source_root / f"{output_name}.json"
@@ -967,6 +1023,7 @@ class MiroPipelineApp(ctk.CTk):
                             profile=profile,
                             min_font_px=min_font_px,
                             options=options,
+                            websdk_auto=automatic, mcp_client=mcp_client,
                             narrate=workflow_mode == CODE_WORKFLOW,
                         )
                         run_results.append(last_result)
@@ -978,7 +1035,7 @@ class MiroPipelineApp(ctk.CTk):
                             raise ValueError("Authenticate and choose a board.")
                         label = account_label
                     else:
-                        board_id = board_id_from_text(board_text)
+                        board_id = board_id_from_reference(board_text)
                         if not board_id:
                             raise ValueError("Paste a Miro board link.")
                         label = board_id
@@ -993,6 +1050,7 @@ class MiroPipelineApp(ctk.CTk):
                         min_font_px=min_font_px,
                         options=options,
                         websdk_json=Path(websdk_path_text) if websdk_path_text else None,
+                        websdk_auto=automatic, mcp_client=mcp_client,
                         narrate=workflow_mode == CODE_WORKFLOW,
                     )
                     run_results.append(result)
@@ -1015,11 +1073,12 @@ class MiroPipelineApp(ctk.CTk):
                 if result:
                     self.after(0, lambda: self.guided.show_result(
                         result.canvas_path, result.source_json, options.output_format,
-                        degraded=bool(degraded), item_count=result.item_count))
+                        degraded=bool(degraded), results=run_results))
             except Exception as exc:  # noqa: BLE001
                 self._log(f"Pipeline failed: {exc}")
                 show_error_later(self.after, "Pipeline failed", exc)
             finally:
+                connections.close()
                 self._set_busy(False)
 
         threading.Thread(target=worker, daemon=True).start()

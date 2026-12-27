@@ -2,8 +2,13 @@
 
 **English** | [Russian](README.ru.md)
 
-A standalone, local-first application for exporting the maximum board data
-exposed by Miro's public APIs. Save portable JSON, comments, attachments and
+**First run on Windows** · Extract the ZIP, open `miro2obsidian-gui.exe` and
+choose **Illustrated guide**. You can also open [docs/start.html](docs/start.html#en)
+in your browser from the extracted folder. See the [API coverage matrix](docs/MIRO_CAPABILITIES.md)
+for supported sources and known limits.
+
+A local-first application for saving available Miro board data on your computer.
+Save portable JSON, comments, attachments and
 source provenance to any folder, and optionally convert that export to Obsidian Canvas.
 
 The supported production path combines a strict Miro REST export, REST
@@ -49,10 +54,10 @@ This project does not synchronize changes back to Miro. The
 [miro-canvas](https://github.com/NixWrk/Obsidian-Plugin---Miro-Canvas) Obsidian plugin, which draws the Miro look from boards
 written in the `miro-canvas` format, lives in its own repository.
 
-The [roadmap](ROADMAP.md) distinguishes code in `main`, import automation on
-the development branch, and pending live acceptance. Token renewal, direct
-Web SDK handoff, the new JSON CLI/MCP service, and the setup wizard still await
-integration into `main`. Availability and live verification are tracked separately.
+This build includes automatic Web SDK transfer from the development branch,
+with the current collector and merge checks. Tests use an offline Miro board
+simulation. Live acceptance is pending. Token renewal and a local MCP service
+are separate features outside this integration. See the [roadmap](ROADMAP.md).
 
 ## Data flow
 
@@ -61,6 +66,7 @@ Miro board
   -> strict REST item pagination + REST comments
   +  fresh whole-board Web SDK export
   -> canonical REST/Web SDK union with provenance
+  +  optional Miro MCP evidence and files
   -> required local assets
   -> portable export JSON + attachment sidecar
   -> optional Json_2_Canvas/Converter.py
@@ -75,7 +81,7 @@ and contributes Web SDK-only items. Every original source item remains under
 
 - Windows 10 or 11 for the currently tested GUI and visual workflow.
 - Python 3.13.
-- Node.js only for the two optional Web SDK JavaScript smoke tests.
+- Node.js only for the three optional Web SDK JavaScript smoke tests.
 - Obsidian only for Canvas use and final visual verification.
 - A user-owned Miro Developer App for direct Miro exports.
 
@@ -155,9 +161,9 @@ Codex. Ready-made builds check boards with `miro2obsidian validate <file>`.
 ## Quick start
 
 New to Miro Developer Apps? Start with [Connect your own Miro boards](docs/MIRO_APP_SETUP.md).
-The current one-time setup normally takes 10-20 minutes and requires no coding,
-but it still includes a few manual Miro and local-server steps. The guide also
-defines the planned download-and-run wizard that will remove terminal setup.
+The one-time setup normally takes 10-20 minutes. In the packaged desktop app
+you can start the local Web SDK server without a terminal. You still need to
+configure your Miro app and download the whole-board JSON from the board.
 
 ### Convert an existing JSON export
 
@@ -171,8 +177,64 @@ miro2obsidian `
 
 ### Export data without Obsidian
 
-Use **Export data** in the desktop, or pass `--format raw-json` in the CLI.
-Neither an Obsidian vault nor a plugin is required:
+### Export directly from a link
+
+Choose **Code automation** before connecting if you want to reuse access.
+Select **Miro URL**, paste the link, keep **REST + Web SDK → Automatically**,
+choose **Export data** and select a folder. The program opens the board in
+your browser. If asked, sign in and allow local network access for miro.com.
+If nothing happens after 20 seconds, open **More apps** on the board and
+choose your installed app. Keep the board open. You need no separate download.
+For a list the desktop repeats this for each board.
+
+```powershell
+miro2obsidian --board-url "https://miro.com/app/board/BOARD_ID/" --export-folder "D:\Miro" --websdk-auto --stored-token
+```
+
+Replace the example link. The command uses an existing saved connection.
+Use `--oauth` with a configured app for interactive authorization.
+The result goes in `_miro_sources`. Move the whole folder, including its files.
+The app waits 300 seconds per board. Use `--websdk-timeout 900` for a large
+board (maximum 1800) or `--websdk-no-open` if the app is already running on
+the correct board. A timeout stops the export. For manual transfer choose
+**From file…** or replace `--websdk-auto` with `--websdk-json path\board.json`.
+See [the workflow guide](docs/WORKFLOW_MODES.md) for storage details.
+
+### Read Miro MCP data
+
+On the Source screen select **Miro URL**, paste the link and choose an export method.
+
+* **REST + Web SDK + MCP** adds independent observations to the normal export.
+  Use automatic transfer or a downloaded Web SDK file.
+* **MCP only (snapshot)** works with a link and a separate Miro sign-in.
+  Click Continue on the first screen, choose the method and export to a folder.
+  This snapshot is for cross-checking. Canvas still requires REST and Web SDK.
+
+Choose the board team in the browser. The app keeps the separate MCP sign-in
+in memory for this run. Check access roles, comments and images before sharing
+your export. The usual REST + Web SDK flow still works without MCP.
+
+To save a standalone snapshot, substitute your board link in this example.
+
+```powershell
+miro2obsidian mcp-export --board-url "https://miro.com/app/board/BOARD_ID/" --export-folder "D:\Miro"
+```
+
+To combine all three sources using an existing saved REST connection, run
+
+```powershell
+miro2obsidian --board-url "https://miro.com/app/board/BOARD_ID/" --export-folder "D:\Miro" --websdk-auto --stored-token --miro-mcp
+```
+
+Keep each JSON and matching `_files` folder together in `_miro_sources`.
+Use `miro2obsidian verify-mcp "path\name.miro-mcp.json"` for a snapshot and
+`verify-export` for the combined export. The client allows up to 40 MCP tool
+calls per board by default. Change it with `--mcp-call-limit 10`.
+See [coverage and limitations](docs/MIRO_CAPABILITIES.md) for details.
+
+### Export using a downloaded file
+
+Choose **From file…** for a single board. No Obsidian vault or plugin is required.
 
 ```powershell
 miro2obsidian `
@@ -193,6 +255,41 @@ The result screen opens the saved folder and offers **Prepare for Miro Canvas**.
 That action selects the saved JSON for offline conversion and asks for an
 Obsidian destination; it does not contact Miro or start conversion automatically.
 **Learn about Miro Canvas** opens the independent plugin's repository.
+
+### Move and check a saved export
+
+The desktop saves boards under `_miro_sources` in the folder you choose.
+**Open folder** takes you there. The CLI writes to `--source-json`. Copy the
+JSON and its matching `<name>_files` folder together. Keep the matching names
+and relative paths. For example, copy both `board.json` and `board_files`.
+You can keep the downloaded Web SDK capture separately.
+
+Repeating an export to the same path replaces the JSON and its entire
+attachment folder. Keep personal notes and unrelated files outside that
+folder. Use a new destination to retain previous versions.
+
+Run this check on the **destination** before removing an older copy.
+
+```powershell
+miro2obsidian verify-export "D:\Exports\board.json"
+```
+
+The check works offline without a vault. Exit code 0 means the declared
+sources, counts, provenance and local files passed. Exit code 1 means the
+export could not be verified. For a missing or changed file, restore the pair
+from the original folder. New exports record relative paths, sizes and SHA-256
+in `completeness.assets.files`. Earlier exports can pass structural and file
+checks with `checksums=unavailable`. Checksums detect changes since export
+and do not authenticate the JSON itself.
+
+Read `source=canonical` as REST + Web SDK and `source=rest` as REST only.
+`image_previews` counts image downloads that used the preview fallback.
+`optional_failed` counts unavailable embed thumbnails. The converter keeps
+a usable embed URL as a link. Even on a successful combined capture,
+`board_complete` stays false because the public APIs have coverage limits.
+The Canvas keeps this evidence in `miroSource` for formats that support it.
+Use **Existing JSON** to convert the moved export later. The source folder
+remains reusable even if you save the Canvas beside the JSON.
 
 ### Use the desktop GUI
 
@@ -225,12 +322,9 @@ The GUI has four source choices and three execution modes:
 
 See [three workflow modes](docs/WORKFLOW_MODES.md) for setup and limits.
 
-Live GUI and CLI exports default to **REST + Web SDK**. Missing Web SDK JSON
-blocks export instead of silently reducing coverage. Select **REST only (less
-data)** in the GUI or pass `--rest-only` in the CLI to opt out explicitly.
-The CLI rejects `--rest-only` together with `--websdk-json` or `--existing-json`.
-The URL-list GUI workflow currently requires an explicit REST-only choice;
-combined capture works one board at a time. Offline JSON conversion is unchanged.
+Choose **Automatically** for URL lists or explicitly choose **REST only
+(less data)**. The CLI accepts one of `--websdk-auto`, `--websdk-json` and
+`--rest-only` for live boards. Offline conversion needs none of these.
 
 | Source method | What the current exporter saves | Main limits |
 |---|---|---|
@@ -310,11 +404,12 @@ The [beginner setup guide](docs/MIRO_APP_SETUP.md) explains every Miro screen,
 the difficulty and benefit, team installation, troubleshooting, and which steps
 the future first-run wizard will automate.
 
-1. Create a Miro Developer App in the team that owns the board.
+1. Create an app in a Developer team and install it in the team that owns the board.
 2. Register `http://localhost:8765/callback` as an OAuth redirect URI.
 3. Enable `boards:read` and `team:read`. Add `boards:write` only for probe
    scripts that intentionally create test items.
-4. Set local credentials:
+4. Use **Set up Miro app** in the desktop app. The following environment
+   variables are only needed for command-line OAuth.
 
 ```powershell
 $env:MIRO_CLIENT_ID = "<your app client id>"
@@ -322,7 +417,8 @@ $env:MIRO_CLIENT_SECRET = "<your app client secret>"
 $env:MIRO_REDIRECT_URI = "http://localhost:8765/callback"
 ```
 
-5. Start the buildless Web SDK exporter on a separate port:
+5. In **Export method and coverage**, click **Start Web SDK server** and
+   keep the desktop window open. The terminal command for the same server is
 
 ```powershell
 miro2obsidian websdk-serve --port 8766
@@ -330,7 +426,8 @@ miro2obsidian websdk-serve --port 8766
 
 6. Register `http://localhost:8766/index.html` as the Miro App URL, install the
    app into the target board's team, open it on that board, and choose
-   **Export board**.
+   **Export board**. Wait for readiness and click **Download JSON**. To capture
+   original images in the SDK file, tick the checkbox before exporting.
 7. Run the transactional production pipeline with the downloaded Web SDK JSON:
 
 ```powershell
@@ -400,6 +497,7 @@ python -m ruff check Json_2_Canvas Miro_2_Json miro2obsidian scripts tools tests
 python -m pytest -q
 node tests\websdk_serialization_smoke.js tools\miro_websdk_exporter\exporter.js
 node tests\websdk_capture_completeness_smoke.js tools\miro_websdk_exporter\exporter.js
+node tests\websdk_handoff_smoke.js tools\miro_websdk_exporter\exporter.js
 ```
 
 The browser renderer is a fast diagnostic harness. Real Obsidian remains the

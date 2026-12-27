@@ -177,6 +177,21 @@ def rest_export(
 
 
 class MergeMiroSourcesTests(unittest.TestCase):
+    def test_selected_fields_exclude_blocked_branches_and_merge_annotations(self):
+        rest = rest_export([{"id": "a", "type": "shape", "details": "REST", "source_surfaces": ["items"]}])
+        sdk = websdk_export([{"id": "a", "type": "shape", "details": {"name": "SDK"}}])
+        rest["board"]["name"] = "REST board"
+        sdk["board"].update({"name": "SDK board", "description": "SDK details"})
+        merged = merge_sources(rest, sdk)
+        self.assertEqual(merged["board"]["name"], "REST board")
+        self.assertEqual(merged["board"]["description"], "SDK details")
+        self.assertEqual(merged["source_metadata"]["web_sdk"]["board"]["name"], "SDK board")
+        fields = merged["items"][0]["source_provenance"]
+        self.assertEqual(fields["field_sources"]["details.name"], ["web_sdk"])
+        self.assertEqual(fields["selected_field_sources"]["details"], "rest")
+        self.assertNotIn("details.name", fields["selected_field_sources"])
+        self.assertNotIn("source_surfaces", fields["selected_field_sources"])
+
     def test_enrichment_and_comment_coverage_survive_canonical_merge(self) -> None:
         rest = rest_export([{"id": "shape-1", "type": "shape", "data": {"content": "REST"}}])
         coverage = {"replies_verified": True, "resolved_threads_verified": False, "threads": []}

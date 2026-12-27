@@ -69,7 +69,10 @@ def convert_fixture(fixture: Path, work_dir: Path) -> Path:
     return Path(canvas_path)
 
 
-def capture_canvas(canvas_path: Path, screenshot_path: Path, *, fit_viewport: bool = False) -> None:
+def capture_canvas(
+    canvas_path: Path, screenshot_path: Path, *, fit_viewport: bool = False,
+    fit_text_ids: tuple[str, ...] = (),
+) -> None:
     index_url = (TOOL_DIR / "index.html").resolve().as_uri()
     screenshot_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -100,6 +103,19 @@ def capture_canvas(canvas_path: Path, screenshot_path: Path, *, fit_viewport: bo
                 "document.body.dataset.renderStatus === 'ready'",
                 timeout=5000,
             )
+            if fit_text_ids:
+                # Check the browser layout before scaling down the viewport.
+                # A valid JSON text value may still be clipped by the node.
+                overflow = page.locator("#nodes .node.text").evaluate_all(
+                    """(nodes, ids) => ids.filter(id => {
+                        const el = nodes.find(n => n.dataset.nodeId === id);
+                        return !el || el.scrollWidth > el.clientWidth + 1
+                            || el.scrollHeight > el.clientHeight + 1;
+                    })""",
+                    list(fit_text_ids),
+                )
+                if overflow:
+                    raise AssertionError(f"{screenshot_path.name}: clipped or missing text in {overflow}")
             if fit_viewport:
                 page.evaluate(
                     """
@@ -158,7 +174,11 @@ def check_fixture(
 
     with tempfile.TemporaryDirectory(prefix=f"miro2obs_render_{fixture.name}_") as tmp:
         canvas_path = convert_fixture(fixture, Path(tmp))
-        capture_canvas(canvas_path, actual_path, fit_viewport=True)
+        assertions = load_json(fixture / "case.json").get("assertions", {})
+        capture_canvas(
+            canvas_path, actual_path, fit_viewport=True,
+            fit_text_ids=tuple(assertions.get("render_text_fits", ())),
+        )
 
     if update_baseline:
         shutil.copy2(actual_path, expected_path)

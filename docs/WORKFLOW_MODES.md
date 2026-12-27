@@ -2,6 +2,8 @@
 
 **English** | [Russian](WORKFLOW_MODES.ru.md)
 
+For your first export, open the [illustrated guide](start.html#en).
+
 The GUI's **Workflow** menu chooses who performs the Miro browser steps. Live
 imports default to REST plus a required canonical REST/Web SDK merge, asset
 download, and Canvas conversion code. Converting an existing JSON file needs
@@ -13,7 +15,7 @@ Miro internals.
 | Workflow | What runs automatically | What may require a person |
 |---|---|---|
 | **Manual** | Conversion and validation after **Run pipeline** | Miro app setup, OAuth, choosing the board, and Web SDK download |
-| **Code automation** | REST items and comments, required assets, merge, Canvas conversion, and validation; progress appears in the log | Initial Miro authorization; a Web SDK capture unless REST only is explicitly selected |
+| **Code automation** | Opens the board and receives the SDK data, reads REST, downloads files, verifies the merge and optionally creates a Canvas | Initial setup, sign-in, permission for local network access, opening the Miro app if needed |
 | **Agent** | A configured local agent attempts browser setup, REST plus Web SDK export, conversion, and validation | Account sign-in, MFA, administrator approval, or an unavailable browser tool |
 
 ## Manual
@@ -29,7 +31,9 @@ is then ignored. Offline Existing JSON conversion does not require another captu
 In the GUI, expand **Export method and coverage** on the source page. The
 **Whole-board Web SDK JSON (required)** field includes instructions in the same window:
 
-1. Run `miro2obsidian websdk-serve --port 8766` in a terminal and keep it open.
+1. Click **Start Web SDK server** and keep the window open until the JSON
+   downloads. **Stop Web SDK server** releases the port. If you prefer the
+   terminal, run `miro2obsidian websdk-serve --port 8766` and keep it open.
    From this Windows checkout, run
    `.\.venv\Scripts\python.exe -m scripts.miro_pipeline websdk-serve --port 8766`
    in the repository folder instead. Both commands have a **Copy** button.
@@ -39,7 +43,7 @@ In the GUI, expand **Export method and coverage** on the source page. The
    authorize it in the board's team. Keep the OAuth redirect on port 8765.
 3. Open that board in your browser, choose **+ More apps / + More tools**, and
    open the app under the name you gave it.
-4. Choose **Export board**, save the downloaded JSON, return to the desktop
+4. Choose **Export board**, wait for readiness, click **Download JSON**, return to the desktop
    app, and select it with **Browse**. **Export selection** is not accepted.
 5. Run the main export soon afterward: the captures must belong to the same
    board, be at most 24 hours old, and be at most 60 minutes apart.
@@ -48,14 +52,35 @@ If the app is missing, check its installation in the board's team. For
 `ERR_CONNECTION_REFUSED`, check the server and App URL. Opening the localhost
 page outside Miro does not capture the board.
 
+## Optional Miro MCP reads
+
+In Manual or Code automation mode, select **REST + Web SDK + MCP** on
+the Source page. For a single link, **MCP only (snapshot)** lets you skip
+REST setup, select Miro URL and choose a folder. Lists use the combined method.
+See [commands and examples](../README.md#read-miro-mcp-data).
+
+Sign in to MCP separately for the board team. An unattended environment can
+provide an MCP-specific token through `MIRO_MCP_ACCESS_TOKEN`. Use
+`--mcp-no-browser` to suppress the MCP sign-in window. REST credentials do not
+grant MCP access. If denied, check service availability, team selection and
+admin settings. To continue without MCP, choose REST + Web SDK and run again.
+
 ## Code automation
+
+Use **Automatically** for a single board or a list. A file belongs to one board.
+See [export directly from a link](../README.md#export-directly-from-a-link).
+No separate server command is needed. The SDK requests original images.
+Uploads over 512 MiB require a smaller capture or a manual file. The raw
+captures stay under `%LOCALAPPDATA%\miro2obsidian\websdk-captures` on Windows
+or the per-user app data directory on other platforms. Set
+`MIRO2OBSIDIAN_CAPTURE_DIR` to choose another folder before starting the app.
+These local snapshots may contain private content. After checking the final
+folder, you can delete the snapshots if you no longer need them.
 
 Choose **Code automation** and connect a Miro app once. The GUI stores only its
 access token in the current user's OS vault: Windows Credential Manager, macOS
 Keychain, or a supported Linux keyring. It does not save the Client ID or Client
-secret. Later runs reuse the token
-without opening OAuth when **Expire user authorization token** was left
-unchecked when the app was created. The current client does not refresh expiring
+secret. Later runs can reuse access until it expires. The current client does not refresh expiring
 tokens. **Switch Miro team** or **Forget saved token** removes
 the saved token. The current store holds one Miro connection at a time.
 
@@ -86,9 +111,8 @@ Use the same OS user and vault session for scheduled runs (Task Scheduler,
 launchd, or cron). If no OS keyring is available, set `MIRO_ACCESS_TOKEN` in the
 process environment and omit `--stored-token`. If Miro revokes the token or the app
 is uninstalled, reconnect interactively. The scheduled example explicitly opts
-into REST only and may omit board-only data. Remove `--rest-only` and provide
-`--websdk-json <fresh-whole-board.json>` for the combined method. Code automation
-requires that capture by default; it does not operate a browser by itself.
+into REST only and may omit board-only data. For a combined export use `--websdk-auto` with a signed-in browser or supply
+`--websdk-json <fresh-whole-board.json>` in place of `--rest-only`.
 Start the packaged Web SDK server with
 `miro2obsidian websdk-serve --port 8766` when capturing a board in Miro.
 

@@ -1,6 +1,111 @@
 # Miro source capability matrix
 
-Last verified: 2026-07-27.
+The [illustrated folder export](start.html#en) uses REST plus a downloaded
+whole-board SDK file. The current review covers the published contracts and
+local tests with simulated responses. It does not certify a live account.
+The historical rendering matrix below dates from 2026-07-27.
+
+## What goes into a folder export
+
+| Published source | Implementation and evidence | Boundaries |
+|---|---|---|
+| [Board details](https://developers.miro.com/reference/get-specific-board-1), [members](https://developers.miro.com/reference/get-board-members-1), [member details](https://developers.miro.com/reference/get-specific-board-member-1) | Board ID is checked, membership pages use offsets, individual member records add available properties. | Visibility follows the current app, user and team. A list of members is different from a log of visitors. |
+| [Stable items](https://developers.miro.com/reference/get-items-1), [experimental items](https://developers.miro.com/reference/get-items-experimental), [generic detail](https://developers.miro.com/reference/get-specific-item-1) | Default collection reads both listings, then generic and type-specific details. Stable records can add fields or item types. Experimental shapes and mind maps have extra readers. The original variants survive deduplication. | An interrupted experimental run fails. Explicit stable mode omits the experimental item reads. The comments probe is independent. |
+| [Frame children](https://developers.miro.com/reference/get-items-within-frame), [group members](https://developers.miro.com/reference/getitemsbygroupid), [connectors](https://developers.miro.com/reference/get-connectors-1), [mind maps](https://developers.miro.com/reference/get-mindmap-nodes-experimental) | Read paginated relationships, nested frames, connector, group and mind map details. Frame membership is stored even when a child record lacks a parent field. | If an older plural frames, documents or embeds route is missing on page one (404/405/501), the exporter reads the entire documented stable collection with a type filter. The route and status are recorded in `read_details.collection_routes`. Permission errors and interrupted pages still fail. |
+| [Board tags](https://developers.miro.com/reference/get-tags-from-board), [items by tag](https://developers.miro.com/reference/get-items-by-tag), [item tags](https://developers.miro.com/reference/get-tags-from-item) | Tag lists and memberships are reconciled in both directions for cards, app cards and sticky notes. | A union of observed memberships cannot represent simultaneous edits as one instant. |
+| [Code widgets](https://developers.miro.com/reference/get-code-widget-items), [code detail](https://developers.miro.com/reference/get-code-widget-item), [structured documents](https://developers.miro.com/reference/get-doc-format-item) | Experimental code pages and details, stable HTML and Markdown document reads. Raw formats are kept under `public_reads.docs`, named values under `data.html` and `data.markdown`. | Uploaded PDFs use the separate document asset path. Markdown is preserved in JSON. A table item can lack its grid contents. |
+| [Accessibility check](https://developers.miro.com/reference/get-board-accessibility-check) | Save returned issues and counts separately. The `truncated` flag is reported to the user. | Miro checks up to 5,000 items. Accessibility findings cannot reconstruct the missing content. |
+| [SDK board](https://developers.miro.com/docs/websdk-reference-board), [frames](https://developers.miro.com/docs/websdk-reference-frame), [groups](https://developers.miro.com/docs/websdk-reference-group), [mind maps](https://developers.miro.com/docs/websdk-reference-mindmap-node) | Follow children, group items and missing connectors. Try `getById` for missing referenced items. Keep method results, IDs, extra records and differing variants. Capture supported layer indexes, exporting-app metadata and app data. | [Unsupported objects](https://developers.miro.com/docs/websdk-reference-unsupported) may be placeholders. App-private data belonging to another app is unavailable. The exporter does not capture user credentials or identity tokens. |
+| [Image originals](https://developers.miro.com/docs/websdk-reference-image) | With the panel checkbox enabled, request `getDataUrl("original")` for every SDK image. Preserve the data URLs in SDK evidence and use them for images without a local file in the staged bundle. Files carry `asset_variant=web_sdk_original`. Verification compares the bytes with the evidence. | Opt-in because of JSON size and memory. Existing REST files are verified before standalone merge. Missing or invalid requested SDK originals block the capture. REST may supply a preview when the original cannot be downloaded. |
+
+REST read evidence starts at `provenance.items.endpoint_export.read_details`.
+The additional responses use its `public_reads` section. SDK evidence starts at
+`provenance.read_enrichment`. In a merged file prefix each path with
+`source_metadata.rest.` or `source_metadata.web_sdk.` respectively.
+For additional REST detail reads only, 403/404/405/501 produce a recorded
+method and status. Missing SDK methods are counted separately from failed
+calls. The result screen and CLI `read_limits` report these limits. Counts
+represent calls, so one item may contribute several. Verification checks the
+saved evidence and files. `board_complete` stays false.
+
+For large boards the exporter monitors [REST reset and remaining credit
+headers](https://developers.miro.com/reference/rate-limiting) and paces
+additional [Web SDK reads](https://developers.miro.com/docs/websdk-reference-rate-limiting).
+Both services can still reject requests made against a shared quota. Use
+[read scopes](https://developers.miro.com/reference/scopes) and reconnect if
+the [OAuth grant expires](https://developers.miro.com/docs/getting-started-with-oauth).
+
+## Separate Miro capabilities
+
+The REST comment probe uses an observed experimental collection. Its behavior
+is outside the published board-item contract. Follow-up pages and replies are
+checked when Miro supplies counts or continuation links. Coverage of resolved
+threads remains unverified. Failure to obtain required comment data stops a
+strict run. No read is replaced by a guessed empty list.
+
+### Optional Miro MCP reads
+
+The [Miro MCP client](https://developers.miro.com/docs/connecting-to-miro-mcp)
+uses Streamable HTTP at `https://mcp.miro.com/`. It negotiates a session,
+reads the available tool catalog and only calls board-scoped read tools.
+MCP sign-in uses a separate OAuth grant, dynamic client registration and
+PKCE with a local callback. The desktop does not save MCP credentials.
+[One active team and Enterprise approval](https://developers.miro.com/docs/miro-mcp-server-frequently-asked-questions)
+apply. The [tool catalog](https://developers.miro.com/docs/miro-mcp-tools)
+can change. Unknown required parameters or missing tools are reported.
+
+| Tool | Evidence saved when available |
+|---|---|
+| `canvas_search` | Board overview and IDs to cross-check against the union |
+| `canvas_read_as_svg` | Areas or batches of items as SVG, written as inert .svg.txt |
+| `comment_list_comments` | Returned observations, including recognized continuation pages |
+| `image_get_data` | Image pixels when supplied as MCP image blocks. Original resolution is unverified |
+| `board_get_space` | Space information for this board |
+| `content_item_list_roles` | Access roles for this board only |
+
+Select `--miro-mcp` to append `source_metadata.miro_mcp` before the atomic
+publication. The evidence includes the board ID, capture times, protocol,
+tool names, arguments, retained structured content, text or images, limitations
+and SHA-256 checksums. Control metadata and recognized credential fields are
+excluded. `provenance.miro_mcp` cross-references IDs absent from the editable
+union. `completeness.miro_mcp` reports observed IDs, calls and limitations.
+The base selection rules and counters for REST and Web SDK stay intact.
+Search hits alone do not prove an item or comment can be converted.
+No returned SVG or response instructions are executed.
+
+The standalone `mcp-export` and `verify-mcp` commands work independently
+of REST and Web SDK. Keep the .miro-mcp.json and matching _files directory
+together. Snapshots can include personal information. A verified snapshot
+confirms local integrity, not complete coverage. If no board content is
+readable or the service denies access, no new export is published.
+The default budget is 40 tool calls per board (adjustable from 1 to 1000).
+Additional bounds are 32 MiB per response and 128 MiB of recorded calls.
+[Daily Miro quotas](https://developers.miro.com/docs/mcp-usage-and-daily-limits) apply.
+
+Offline tests cover a simulated Miro OAuth server and JSON and event-stream
+replies. Live test-board access returned HTTP 403 at initialization before
+authorization. The live tool schemas, account grant and content remain unverified.
+
+### Deferred enterprise option
+
+Enterprise customers already have an administrator-controlled archive path.
+Integrating it here is low priority unless an organization requests direct
+comparison with its own exports.
+
+* [Enterprise Board Export](https://developers.miro.com/reference/board-export)
+  requires a Company Admin to enable eDiscovery and obtain a Discovery token
+  with `boards:export`. A [job](https://developers.miro.com/reference/enterprise-create-board-export)
+  takes the organization ID, a request UUID and up to 1,000 board IDs.
+  Poll the [status](https://developers.miro.com/reference/enterprise-board-export-job-status)
+  and fetch [results](https://developers.miro.com/reference/enterprise-board-export-job-results)
+  within 14 days. The ZIP contains a board snapshot (SVG, PDF or HTML),
+  comments, board metadata, viewers and editors, plus TalkTrack webcam footage
+  where available. Keep archives separate from the editable item model and
+  restrict access to sensitive records. This build does not request these jobs.
+* Miro's own downloadable documents, images and backups can be kept
+  alongside the export as separate evidence. They are outside the verified
+  JSON and attachment inventory. Board history, custom widget internals and
+  exact visual fidelity cannot be guaranteed.
 
 The [independent 2026-10-06 audit](MIRO_EXPORT_AUDIT_2026-10-06.md) identifies
 missing reads and a synthetic tag-pagination defect. The subsequent changes
@@ -20,7 +125,7 @@ collected JSON from visible Canvas nodes.
 - REST reads connector details, group details and group members, and items
   assigned to each tag. Original variants remain in provenance; derived
   `groupId`/`tagIds` are backed by the filtered membership responses in
-  `provenance.items.read_details`. Experimental mode additionally reads the
+  `provenance.items.endpoint_export.read_details`. Experimental mode additionally reads the
   documented [mindmap list](https://developers.miro.com/reference/get-mindmap-nodes-experimental)
   and [detail](https://developers.miro.com/reference/get-mindmap-node-experimental).
 - SDK explicitly reads `experimental.get` for shapes and mindmap nodes,

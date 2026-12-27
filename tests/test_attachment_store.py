@@ -131,9 +131,13 @@ class AttachmentStoreTests(unittest.TestCase):
             store = vault / "Miro attachments"
             sidecar = vault / "Canvas" / "board_files"
             sidecar.mkdir(parents=True)
-            (sidecar / "doc.html").write_text("<html>hi</html>", encoding="utf-8")
+            (sidecar / "doc.html").write_text('<img src="pic.png">', encoding="utf-8")
+            (sidecar / "pic.png").write_bytes(b"inline attachment")
             canvas = vault / "Canvas" / "board.canvas"
-            _write_board(canvas, [_file_node("file-1", "Canvas/board_files/doc.html")])
+            _write_board(canvas, [
+                _file_node("file-1", "Canvas/board_files/doc.html"),
+                _file_node("file-2", "Canvas/board_files/pic.png"),
+            ])
 
             stats = share_board_attachments(canvas, vault, store, sidecar_dir=sidecar)
 
@@ -142,6 +146,21 @@ class AttachmentStoreTests(unittest.TestCase):
             self.assertEqual(board["nodes"][0]["file"], "Canvas/board_files/doc.html")
             self.assertEqual(stats["skipped_documents"], 1)
             self.assertTrue((sidecar / "doc.html").is_file())
+            self.assertTrue((sidecar / "pic.png").is_file())
+            self.assertTrue(board["nodes"][1]["file"].startswith("Miro attachments/"))
+
+    def test_only_shared_copies_are_retired(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            vault = Path(tmp)
+            sidecar = vault / "board_files"
+            sidecar.mkdir()
+            (sidecar / "pic.png").write_bytes(b"image")
+            (sidecar / "notes.md").write_bytes(b"user notes")
+            canvas = vault / "board.canvas"
+            _write_board(canvas, [_file_node("pic", "board_files/pic.png")])
+            share_board_attachments(canvas, vault, vault / "Miro attachments", sidecar_dir=sidecar)
+            self.assertFalse((sidecar / "pic.png").exists())
+            self.assertEqual((sidecar / "notes.md").read_bytes(), b"user notes")
 
     def test_stale_manifest_entry_is_dropped_and_replaced(self) -> None:
         with tempfile.TemporaryDirectory(prefix="miro2obs_attach_stale_") as tmp:

@@ -7,7 +7,7 @@ if (!exporterPath) {
 }
 const exporterSource = fs.readFileSync(exporterPath, "utf8");
 
-async function runScenario({ items, selection = [], boardInfo, includeGetInfo = true, boardMethods = {} }) {
+async function runScenario({ items, selection = [], boardInfo, includeGetInfo = true, boardMethods = {}, originals = false }) {
   const listeners = {};
   const elements = new Map();
   function element(id) {
@@ -41,6 +41,7 @@ async function runScenario({ items, selection = [], boardInfo, includeGetInfo = 
   }
   global.miro = { board };
   global.window = { miro: global.miro };
+  element("include-originals").checked = originals;
 
   vm.runInThisContext(exporterSource, { filename: exporterPath });
   await listeners["export-board:click"]();
@@ -55,6 +56,24 @@ function requireIncludes(values, expected) {
 
 (async () => {
   const validItem = { id: "item-1", type: "shape" };
+  const image = Object.assign(Object.create({
+    async getDataUrl(format) {
+      if (format !== "original") throw new Error("expected original");
+      return "data:image/png;base64,iVBORw0KGgo=";
+    },
+  }), { type: "image", id: "img", connectorIds: ["link"] });
+  const group = Object.assign(Object.create({ getItems: async () => [image] }), { type: "group", id: "g" });
+  const frame = Object.assign(Object.create({ getChildren: async () => [group] }), { type: "frame", id: "f" });
+  const relationships = await runScenario({
+    items: [frame], boardInfo: { id: "board-1" }, originals: true,
+    boardMethods: { getById: async id => ({ id, type: "connector" }) },
+  });
+  if (!relationships.completeness.capture_complete || relationships.items.length !== 4 ||
+      !relationships.provenance.read_enrichment.image_originals.img) throw new Error("relation-only items lost");
+  const incomplete = await runScenario({
+    items: [{ type: "image", id: "missing" }], boardInfo: { id: "board-1" }, originals: true,
+  });
+  if (incomplete.completeness.capture_complete) throw new Error("unavailable original accepted");
   const calls = [];
   const enriched = await runScenario({
     items: [validItem, { id: "frame-1", type: "frame" }],
@@ -76,6 +95,7 @@ function requireIncludes(values, expected) {
   if (shape.layerIndex !== 0 || shape.content !== "richer" || shape.appMetadata.synthetic !== false) throw new Error("enrichment values lost");
   if (!calls.includes("shape") || !calls.includes("mindmap_node") || calls.includes("layer:frame-1") || calls.includes("metadata:frame-1")) throw new Error("incorrect enrichment call inventory");
   const evidence = enriched.provenance.read_enrichment;
+  if (process.argv[3] === "--print-capture") process.stdout.write(JSON.stringify(enriched));
   const stableVariant = evidence.variants.find((v) => v.item_id === validItem.id && v.method === "miro.board.get");
   const experimentalVariant = evidence.variants.find((v) => v.item_id === validItem.id && v.method === "miro.board.experimental.get:shape");
   if (evidence.variants.length !== 3 || stableVariant.item.content !== undefined || experimentalVariant.item.content !== "richer") throw new Error("original SDK variants lost");

@@ -54,21 +54,32 @@ def build_parser() -> argparse.ArgumentParser:
         description=(
             "Miro Full Exporter: export Miro board data through REST and Web SDK, "
             "comments, attachments and provenance; optionally create Obsidian Canvas."
-        )
+        ),
+        epilog=("For MCP alone, run miro2obsidian mcp-export --help. Offline checks include "
+                "verify-export BOARD.json, verify-mcp FILE.miro-mcp.json and validate BOARD.canvas."),
     )
     parser.add_argument(
         "--existing-json",
         action="store_true",
         help="Convert --source-json directly without contacting Miro.",
     )
-    parser.add_argument("--board-id", help="Required unless --existing-json is used.")
-    parser.add_argument("--source-json", type=Path, required=True)
+    parser.add_argument("--board-id", "--board-url", help="Miro board ID or full https://miro.com/app/board/... link.")
+    destination = parser.add_mutually_exclusive_group(required=True)
+    destination.add_argument("--source-json", type=Path)
+    destination.add_argument("--export-folder", type=Path, help="Save a portable export in this folder, without Canvas.")
+    parser.add_argument("--miro-mcp", action="store_true", help="Add independent Miro MCP reads to REST + Web SDK.")
+    add_mcp_options(parser)
     source_method = parser.add_mutually_exclusive_group()
     source_method.add_argument(
         "--websdk-json",
         type=Path,
-        help="Required for live export by default: merge a fresh whole-board Web SDK capture.",
+        help="Manually supply a whole-board Web SDK capture.",
     )
+    source_method.add_argument(
+        "--websdk-auto", action="store_true", help="Open the board and receive its Web SDK data automatically.",
+    )
+    parser.add_argument("--websdk-timeout", type=float, help="Seconds to wait for the Miro app (default 300, max 1800).")
+    parser.add_argument("--websdk-no-open", action="store_true", help="Use an already open board with --websdk-auto.")
     source_method.add_argument(
         "--rest-only", action="store_true",
         help="Explicitly export less data using REST without Web SDK; board-only data may be absent.",
@@ -96,7 +107,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--format",
         dest="output_format",
         choices=list(OUTPUT_FORMATS),
-        default=ADVANCED_CANVAS,
+        default=None,
         help=(
             "What to write: "
             f"{ADVANCED_CANVAS} (default) is today's Canvas for the Advanced Canvas "
@@ -152,7 +163,86 @@ def view_profile_from_args(args: argparse.Namespace) -> ViewProfile:
     )
 
 
+def verify_export(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="miro2obsidian verify-export",
+        description="Check an exported JSON and its attachment folder offline.",
+    )
+    parser.add_argument("source_json", type=Path)
+    source = parser.parse_args(argv).source_json
+    try:
+        payload, status = application.inspect_existing_source(source)
+        if status["issues"]:
+            if isinstance(payload, dict) and payload.get("source_surface") == "miro_mcp":
+                raise ValueError("Use verify-mcp to check this standalone MCP snapshot.")
+            raise ValueError("; ".join(status["issues"]))
+    except (ValueError, OSError) as exc:
+        print(f"{source}: invalid export: {exc}", file=sys.stderr)
+        return 1
+    assets = status["assets"]
+    checksums = len(assets["files"]) if "files" in assets else "unavailable"
+    print(f"source={payload['source_surface']} items={len(payload['items'])} "
+          f"comments={len(payload['comments'])} checksums={checksums}")
+    print("asset_stats=" + json.dumps(assets["requirements"], sort_keys=True))
+    limits = application.source_read_limits(payload)
+    if limits:
+        print("read_limits=" + json.dumps(limits, sort_keys=True))
+    if "miro_mcp" in status:
+        print(f"mcp_reads={status['miro_mcp']['successful_calls']} mcp_limitations={status['miro_mcp']['limitations']}")
+    print("status=verified")
+    return 0
+
+
+def add_mcp_options(parser):
+    parser.add_argument("--mcp-call-limit", type=int, help="Maximum MCP tool calls per board (default 40, max 1000).")
+    parser.add_argument("--mcp-no-browser", action="store_true", help="Do not launch a browser for MCP OAuth.")
+
+
+def _mcp_export(argv) -> int:
+    parser = argparse.ArgumentParser(description="Capture Miro MCP evidence only. No REST token or SDK file needed.")
+    parser.add_argument("--board-url", "--board-id", required=True)
+    parser.add_argument("--export-folder", type=Path, required=True)
+    add_mcp_options(parser)
+    args = parser.parse_args(argv)
+    path, coverage = application.export_mcp_snapshot(
+        args.board_url, args.export_folder,
+        max_calls=40 if args.mcp_call_limit is None else args.mcp_call_limit,
+        interactive=not args.mcp_no_browser, logger=lambda msg: print(msg, file=sys.stderr, flush=True),
+    )
+    print(f"source=miro_mcp\nsource_json={path}\nboard_complete=false")
+    print(f"mcp_reads={coverage['successful_calls']}\nmcp_limitations={coverage['limitations']}")
+    print("status=supplemental")
+    return 0
+
+
 def main() -> int:
+    try:
+        return _run()
+    except (ValueError, RuntimeError, OSError) as exc:
+        print(f"Export failed. {exc}", file=sys.stderr)
+        return 1
+
+
+def _run() -> int:
+    if sys.argv[1:2] == ["mcp-export"]:
+        return _mcp_export(sys.argv[2:])
+    if sys.argv[1:2] == ["verify-mcp"]:
+        from scripts.miro_capability_probe import load_json
+
+        parser = argparse.ArgumentParser(description="Check an independent MCP snapshot offline.")
+        parser.add_argument("source", type=Path)
+        parser.add_argument("--board-url", "--board-id")
+        args = parser.parse_args(sys.argv[2:])
+        payload = load_json(args.source)
+        application.verify_mcp_snapshot(payload, args.board_url, source_json=args.source)
+        print("source=miro_mcp\nboard_complete=false\nstatus=verified")
+        return 0
+    if sys.argv[1:2] == ["verify-export"]:
+        return verify_export(sys.argv[2:])
+    if sys.argv[1:2] == ["validate"]:
+        from miro2obsidian.validate import main as validate
+
+        return validate(sys.argv[2:])
     if len(sys.argv) > 1 and sys.argv[1] == "websdk-serve":
         from miro2obsidian.websdk_server import main as serve_websdk
 
@@ -163,6 +253,32 @@ def main() -> int:
         return serve_setup(sys.argv[2:])
     parser = build_parser()
     args = parser.parse_args()
+    automatic = getattr(args, "websdk_auto", False)
+    use_mcp = getattr(args, "miro_mcp", False)
+    if use_mcp and (args.rest_only or args.existing_json or not (automatic or args.websdk_json is not None)):
+        parser.error("--miro-mcp requires --websdk-auto or --websdk-json. For MCP alone use mcp-export.")
+    if not use_mcp and (getattr(args, "mcp_call_limit", None) is not None or getattr(args, "mcp_no_browser", False)):
+        parser.error("MCP options require --miro-mcp or mcp-export")
+    if use_mcp and args.mcp_call_limit is not None and not 1 <= args.mcp_call_limit <= 1000:
+        parser.error("--mcp-call-limit must be between 1 and 1000")
+    folder = getattr(args, "export_folder", None)
+    if not automatic and (getattr(args, "websdk_no_open", False) or getattr(args, "websdk_timeout", None) is not None):
+        parser.error("--websdk-timeout and --websdk-no-open require --websdk-auto")
+    if automatic and (args.existing_json or args.allow_missing_assets):
+        parser.error("--websdk-auto requires live export with complete attachments")
+    if automatic and args.websdk_timeout is not None and not 0 < args.websdk_timeout <= 1800:
+        parser.error("--websdk-timeout must be greater than 0 and at most 1800 seconds")
+    if not args.existing_json and args.board_id:
+        try:
+            args.board_id = application.board_id_from_reference(args.board_id)
+        except ValueError as exc:
+            parser.error(str(exc))
+    if folder is not None:
+        if args.existing_json or not args.board_id or args.output_format not in (None, RAW_JSON):
+            parser.error("--export-folder requires a live board and supports only raw-json")
+        args.output_format = RAW_JSON
+        args.source_json = application.folder_source_path(folder, args.board_id)
+    args.output_format = args.output_format or ADVANCED_CANVAS
     if args.output_format != RAW_JSON and (args.target_dir is None or args.vault_root is None):
         parser.error("Canvas output requires --target-dir and --vault-root")
     attachment_dir = None if args.output_format == RAW_JSON else (
@@ -209,8 +325,8 @@ def main() -> int:
             parser.error("--board-id is required unless --existing-json is used")
         if args.allow_incomplete_source:
             parser.error("--allow-incomplete-source requires --existing-json")
-        if args.websdk_json is None and not args.rest_only:
-            parser.error("Live export requires --websdk-json <whole-board.json> by default. Use --rest-only explicitly for less data.")
+        if not automatic and args.websdk_json is None and not args.rest_only:
+            parser.error("Live export requires --websdk-auto or --websdk-json <whole-board.json>. Use --rest-only explicitly for less data.")
         if args.websdk_json is not None and args.allow_missing_assets:
             parser.error(
                 "--websdk-json cannot be combined with --allow-missing-assets"
@@ -240,6 +356,17 @@ def main() -> int:
             allow_missing_assets=args.allow_missing_assets,
             prefer_experimental=not args.stable_items,
             websdk_json=args.websdk_json,
+            **({
+                "miro_mcp": True,
+                "mcp_call_limit": args.mcp_call_limit or 40,
+                "mcp_interactive": not args.mcp_no_browser,
+            } if use_mcp else {}),
+            **({"logger": lambda message: print(message, file=sys.stderr, flush=True)} if automatic or use_mcp else {}),
+            **({
+                "websdk_auto": True,
+                "websdk_timeout": args.websdk_timeout or 300,
+                "websdk_open_board": not args.websdk_no_open,
+            } if automatic else {}),
             output_format=args.output_format,
             install_obsidian_plugins=args.install_obsidian_plugins,
             advanced_canvas_source_plugins_dir=args.advanced_canvas_source_plugins_dir,
@@ -249,10 +376,22 @@ def main() -> int:
         )
     output_label = "json" if result.output_kind == "raw_json" else "canvas"
     print(f"items={result.item_count}")
+    print(f"comments={result.comment_count}")
+    if result.source_surface:
+        print(f"source={result.source_surface}")
     print(f"source_json={result.source_json}")
     print(f"{output_label}={result.canvas_path}")
-    print(f"scale={result.scale:.6f}")
+    if result.output_kind == "canvas":
+        print(f"scale={result.scale:.6f}")
+    else:
+        files = result.completeness.get("assets", {}).get("files")
+        if isinstance(files, dict):
+            print(f"checksums={len(files)}")
     print("asset_stats=" + json.dumps(result.asset_stats, sort_keys=True))
+    if "miro_mcp" in result.completeness:
+        print(f"mcp_reads={result.completeness['miro_mcp']['successful_calls']}")
+    if result.read_limits:
+        print("read_limits=" + json.dumps(result.read_limits, sort_keys=True))
     if result.attachment_share_stats:
         print(
             "attachment_share_stats="

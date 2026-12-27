@@ -16,18 +16,22 @@
 <div class="language-switch" role="group" aria-label="Language / Язык">
 <button type="button" data-language="en" aria-pressed="true" lang="en">EN</button>
 <button type="button" data-language="ru" aria-pressed="false" lang="ru">RU</button></div></aside><main class="content">
-      <header class="page-header"><h1>Export your Miro board</h1><p>Capture board data and save a portable JSON export.</p></header>
-      <p class="sdk-version">Exporter version: 20260727-complete-json</p>
-      <div class="sdk-card"><div class="controls">
-
-        <button id="export-board" type="button">Export board</button>
-        <details><summary>Export selection</summary><button id="export-selection" type="button">Export selection</button></details>
+      <header class="page-header"><h1>Export your Miro board</h1><p>Prepare the whole board, then download the JSON and select it in the desktop app.</p></header>
+      <div class="sdk-card">
+        <label class="originals"><input id="include-originals" type="checkbox" /><span>Include original images in JSON (larger file)</span></label>
+        <div class="controls">
+          <button id="export-board" type="button">Export board</button>
+          <button id="download-json" type="button" disabled>Download JSON</button>
+        </div>
+        <p id="export-status" data-ui-message="Waiting for export..." role="status">Waiting for export...</p>
+        <details><summary>View JSON</summary>
+          <button id="copy-json" type="button" disabled>Copy JSON</button>
+          <pre id="output" data-raw-output></pre>
+        </details>
       </div>
-      <pre id="output" data-raw-output data-ui-message="Waiting for export..." aria-live="polite">Waiting for export...</pre>
-      <div class="controls">        <button id="download-json" type="button" disabled>Download JSON</button>
-        <button id="copy-json" type="button" disabled>Copy JSON</button>
-      </div></div>
+      <details><summary>Export selection</summary><button id="export-selection" type="button">Export selection</button></details>
 <details><summary>Developer tools</summary><p>Probe items are added to the current board.</p><button id="create-generated-probe" type="button">Create probe items</button></details>
+      <p class="sdk-version">Exporter version: 20260727-complete-json</p>
     </main></div>
     <script src="https://miro.com/app/static/sdk/v2/miro.js"></script>
     <script src="./exporter.js?v=20260727-complete-json"></script>

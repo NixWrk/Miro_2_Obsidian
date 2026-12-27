@@ -4,6 +4,7 @@
   "assertions": {
     "node_count": 1,
     "edge_count": 0,
+    "render_text_fits": ["table-rich"],
     "nodes": [
       {"id": "table-rich", "type": "text", "text_contains": "implementation notes", "min_height": 80}
     ],

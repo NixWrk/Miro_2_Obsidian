@@ -456,7 +456,7 @@ def compute_scale_preview(
     def reject_constant(value: str) -> None:
         raise ValueError(f"Miro source contains non-JSON numeric constant: {value}")
 
-    with open(json_path, "r", encoding="utf-8") as f:
+    with open(json_path, "r", encoding="utf-8-sig") as f:
         miro_root = json.load(f, parse_constant=reject_constant)
     scale, ctx = pick_recommended_scale(miro_root, profile, base_font_px)
     prev = preview_values(scale, ctx, base_font_px, profile.min_font_px)

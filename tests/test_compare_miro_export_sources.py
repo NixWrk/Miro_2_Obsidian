@@ -404,6 +404,7 @@ class CompareMiroExportSourcesTests(unittest.TestCase):
                     allow_missing_assets=False,
                     exported=exported,
                 )
+            self.assertEqual(result.status, "exported", result.error)
             payload = json.loads(Path(result.source_json).read_text(encoding="utf-8"))
             sidecar = Path(result.source_json).with_name("board_files")
             sidecar_file_exists = (sidecar / "asset.png").is_file()
@@ -419,6 +420,10 @@ class CompareMiroExportSourcesTests(unittest.TestCase):
         self.assertEqual(item_ids, {"text-1", "mindmap-1", "image-1"})
         self.assertTrue(sidecar_file_exists)
         self.assertTrue(websdk_asset_exists)
+        self.assertEqual(
+            set(payload["completeness"]["assets"]["files"]),
+            {"asset.png", "websdk-image.png"},
+        )
         asset_download.assert_called_once()
         image = next(item for item in payload["items"] if item["id"] == "image-1")
         self.assertEqual(

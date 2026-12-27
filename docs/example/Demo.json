@@ -1,0 +1,1221 @@
+{
+  "schema_version": 1,
+  "source_surface": "canonical",
+  "export_scope": "board",
+  "exporter_version": "miro2obs-merge-2",
+  "exported_at": "2026-12-27T17:41:49.846838+00:00",
+  "merged_at": "2026-12-27T17:41:49.852402+00:00",
+  "board": {
+    "id": "board-1",
+    "name": "Demo",
+    "type": "board",
+    "source": "board",
+    "source_surfaces": [
+      "board"
+    ],
+    "links": {
+      "web": "https://miro.com/app/board/board-1/?moveToWidget=board-1"
+    }
+  },
+  "items": [
+    {
+      "id": "a",
+      "type": "text",
+      "data": {
+        "content": "REST",
+        "title": "SDK"
+      },
+      "source": "items(v2-experimental)",
+      "subtype": "text",
+      "source_surfaces": [
+        "rest",
+        "web_sdk"
+      ],
+      "source_provenance": {
+        "surfaces": [
+          "rest",
+          "web_sdk"
+        ],
+        "field_sources": {
+          "content": [
+            "web_sdk"
+          ],
+          "data.content": [
+            "rest",
+            "web_sdk"
+          ],
+          "data.title": [
+            "web_sdk"
+          ],
+          "geometry.height": [
+            "web_sdk"
+          ],
+          "geometry.width": [
+            "web_sdk"
+          ],
+          "height": [
+            "web_sdk"
+          ],
+          "id": [
+            "rest",
+            "web_sdk"
+          ],
+          "links.web": [
+            "rest"
+          ],
+          "position.x": [
+            "web_sdk"
+          ],
+          "position.y": [
+            "web_sdk"
+          ],
+          "source": [
+            "rest",
+            "web_sdk"
+          ],
+          "source_provenance.merge_strategy": [
+            "rest"
+          ],
+          "source_provenance.original_items": [
+            "rest"
+          ],
+          "source_surfaces": [
+            "rest",
+            "web_sdk"
+          ],
+          "subtype": [
+            "rest"
+          ],
+          "title": [
+            "web_sdk"
+          ],
+          "type": [
+            "rest",
+            "web_sdk"
+          ],
+          "width": [
+            "web_sdk"
+          ],
+          "x": [
+            "web_sdk"
+          ],
+          "y": [
+            "web_sdk"
+          ]
+        },
+        "selected_field_sources": {
+          "content": "web_sdk",
+          "data.content": "rest",
+          "data.title": "web_sdk",
+          "geometry.height": "web_sdk",
+          "geometry.width": "web_sdk",
+          "height": "web_sdk",
+          "id": "rest",
+          "links.web": "rest",
+          "position.x": "web_sdk",
+          "position.y": "web_sdk",
+          "source": "rest",
+          "subtype": "rest",
+          "title": "web_sdk",
+          "type": "rest",
+          "width": "web_sdk",
+          "x": "web_sdk",
+          "y": "web_sdk"
+        },
+        "original_items": {
+          "rest": {
+            "id": "a",
+            "type": "text",
+            "data": {
+              "content": "REST"
+            },
+            "source": "items(v2-experimental)",
+            "subtype": "text",
+            "source_surfaces": [
+              "items(v2-experimental)",
+              "item_detail:a",
+              "text_detail:a"
+            ],
+            "source_provenance": {
+              "merge_strategy": "highest_fidelity_then_fill_missing",
+              "original_items": [
+                {
+                  "id": "a",
+                  "type": "text",
+                  "data": {
+                    "content": "REST"
+                  },
+                  "source": "items(v2-experimental)",
+                  "subtype": "text"
+                },
+                {
+                  "id": "a",
+                  "type": "text",
+                  "source": "item_detail:a"
+                },
+                {
+                  "id": "a",
+                  "type": "text",
+                  "source": "text_detail:a"
+                }
+              ]
+            },
+            "links": {
+              "web": "https://miro.com/app/board/board-1/?moveToWidget=a"
+            }
+          },
+          "web_sdk": {
+            "id": "a",
+            "type": "text",
+            "content": "SDK",
+            "x": 40,
+            "y": 25,
+            "width": 100,
+            "height": 50
+          }
+        }
+      },
+      "links": {
+        "web": "https://miro.com/app/board/board-1/?moveToWidget=a"
+      },
+      "content": "SDK",
+      "x": 40,
+      "y": 25,
+      "width": 100,
+      "height": 50,
+      "position": {
+        "x": 40,
+        "y": 25
+      },
+      "geometry": {
+        "width": 100,
+        "height": 50
+      },
+      "title": "SDK"
+    },
+    {
+      "id": "pic",
+      "type": "image",
+      "data": {
+        "imageUrl": "https://example.test/picture.png",
+        "title": "image.png"
+      },
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "geometry": {
+        "width": 125,
+        "height": 70
+      },
+      "source": "items(v2-experimental)",
+      "subtype": null,
+      "source_surfaces": [
+        "rest"
+      ],
+      "source_provenance": {
+        "surfaces": [
+          "rest"
+        ],
+        "field_sources": {
+          "asset_variant": [
+            "rest"
+          ],
+          "data.imageUrl": [
+            "rest"
+          ],
+          "data.title": [
+            "rest"
+          ],
+          "geometry.height": [
+            "rest"
+          ],
+          "geometry.width": [
+            "rest"
+          ],
+          "id": [
+            "rest"
+          ],
+          "links.web": [
+            "rest"
+          ],
+          "local_name": [
+            "rest"
+          ],
+          "position.x": [
+            "rest"
+          ],
+          "position.y": [
+            "rest"
+          ],
+          "source": [
+            "rest"
+          ],
+          "source_provenance.merge_strategy": [
+            "rest"
+          ],
+          "source_provenance.original_items": [
+            "rest"
+          ],
+          "source_surfaces": [
+            "rest"
+          ],
+          "type": [
+            "rest"
+          ]
+        },
+        "selected_field_sources": {
+          "asset_variant": "rest",
+          "data.imageUrl": "rest",
+          "data.title": "rest",
+          "geometry.height": "rest",
+          "geometry.width": "rest",
+          "id": "rest",
+          "links.web": "rest",
+          "local_name": "rest",
+          "position.x": "rest",
+          "position.y": "rest",
+          "source": "rest",
+          "type": "rest"
+        },
+        "original_items": {
+          "rest": {
+            "id": "pic",
+            "type": "image",
+            "data": {
+              "imageUrl": "https://example.test/picture.png",
+              "title": "image.png"
+            },
+            "position": {
+              "x": 0,
+              "y": 200
+            },
+            "geometry": {
+              "width": 125,
+              "height": 70
+            },
+            "source": "items(v2-experimental)",
+            "subtype": null,
+            "source_surfaces": [
+              "items(v2-experimental)",
+              "item_detail:pic",
+              "image_detail:pic"
+            ],
+            "source_provenance": {
+              "merge_strategy": "highest_fidelity_then_fill_missing",
+              "original_items": [
+                {
+                  "id": "pic",
+                  "type": "image",
+                  "data": {
+                    "imageUrl": "https://example.test/picture.png",
+                    "title": "image.png"
+                  },
+                  "position": {
+                    "x": 0,
+                    "y": 200
+                  },
+                  "geometry": {
+                    "width": 125,
+                    "height": 70
+                  },
+                  "source": "items(v2-experimental)",
+                  "subtype": null
+                },
+                {
+                  "id": "pic",
+                  "type": "image",
+                  "source": "item_detail:pic"
+                },
+                {
+                  "id": "pic",
+                  "type": "image",
+                  "source": "image_detail:pic"
+                }
+              ]
+            },
+            "links": {
+              "web": "https://miro.com/app/board/board-1/?moveToWidget=pic"
+            },
+            "local_name": "rest_Доска 1_image.png",
+            "asset_variant": "original_requested"
+          }
+        }
+      },
+      "links": {
+        "web": "https://miro.com/app/board/board-1/?moveToWidget=pic"
+      },
+      "local_name": "rest_Доска 1_image.png",
+      "asset_variant": "original_requested"
+    },
+    {
+      "id": "board-1",
+      "name": "Demo",
+      "type": "board",
+      "source": "board",
+      "source_surfaces": [
+        "rest"
+      ],
+      "links": {
+        "web": "https://miro.com/app/board/board-1/?moveToWidget=board-1"
+      },
+      "source_provenance": {
+        "surfaces": [
+          "rest"
+        ],
+        "field_sources": {
+          "id": [
+            "rest"
+          ],
+          "links.web": [
+            "rest"
+          ],
+          "name": [
+            "rest"
+          ],
+          "source": [
+            "rest"
+          ],
+          "source_surfaces": [
+            "rest"
+          ],
+          "type": [
+            "rest"
+          ]
+        },
+        "selected_field_sources": {
+          "id": "rest",
+          "links.web": "rest",
+          "name": "rest",
+          "source": "rest",
+          "type": "rest"
+        },
+        "original_items": {
+          "rest": {
+            "id": "board-1",
+            "name": "Demo",
+            "type": "board",
+            "source": "board",
+            "source_surfaces": [
+              "board"
+            ],
+            "links": {
+              "web": "https://miro.com/app/board/board-1/?moveToWidget=board-1"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "b",
+      "type": "sticky_note",
+      "content": "SDK only",
+      "x": 250,
+      "y": 25,
+      "width": 100,
+      "height": 100,
+      "source": "web_sdk",
+      "source_surfaces": [
+        "web_sdk"
+      ],
+      "position": {
+        "x": 250,
+        "y": 25
+      },
+      "geometry": {
+        "width": 100,
+        "height": 100
+      },
+      "title": "SDK only",
+      "data": {
+        "title": "SDK only",
+        "content": "SDK only"
+      },
+      "source_provenance": {
+        "surfaces": [
+          "web_sdk"
+        ],
+        "field_sources": {
+          "content": [
+            "web_sdk"
+          ],
+          "data.content": [
+            "web_sdk"
+          ],
+          "data.title": [
+            "web_sdk"
+          ],
+          "geometry.height": [
+            "web_sdk"
+          ],
+          "geometry.width": [
+            "web_sdk"
+          ],
+          "height": [
+            "web_sdk"
+          ],
+          "id": [
+            "web_sdk"
+          ],
+          "position.x": [
+            "web_sdk"
+          ],
+          "position.y": [
+            "web_sdk"
+          ],
+          "source": [
+            "web_sdk"
+          ],
+          "source_surfaces": [
+            "web_sdk"
+          ],
+          "title": [
+            "web_sdk"
+          ],
+          "type": [
+            "web_sdk"
+          ],
+          "width": [
+            "web_sdk"
+          ],
+          "x": [
+            "web_sdk"
+          ],
+          "y": [
+            "web_sdk"
+          ]
+        },
+        "selected_field_sources": {
+          "content": "web_sdk",
+          "data.content": "web_sdk",
+          "data.title": "web_sdk",
+          "geometry.height": "web_sdk",
+          "geometry.width": "web_sdk",
+          "height": "web_sdk",
+          "id": "web_sdk",
+          "position.x": "web_sdk",
+          "position.y": "web_sdk",
+          "source": "web_sdk",
+          "title": "web_sdk",
+          "type": "web_sdk",
+          "width": "web_sdk",
+          "x": "web_sdk",
+          "y": "web_sdk"
+        },
+        "original_items": {
+          "web_sdk": {
+            "id": "b",
+            "type": "sticky_note",
+            "content": "SDK only",
+            "x": 250,
+            "y": 25,
+            "width": 100,
+            "height": 100
+          }
+        }
+      }
+    }
+  ],
+  "comments": [
+    {
+      "id": "thread",
+      "text": "Question",
+      "replyCount": 2,
+      "position": {
+        "x": 300,
+        "y": 0
+      },
+      "replies": {
+        "data": [
+          {
+            "id": "first",
+            "text": "First answer"
+          },
+          {
+            "id": "second",
+            "text": "Next page answer"
+          }
+        ],
+        "total": 2,
+        "links": {
+          "next": "/v2/boards/board-1/comments/thread/messages?cursor=2"
+        }
+      },
+      "type": "comment",
+      "source": "public_comments_collection",
+      "source_surfaces": [
+        "rest"
+      ],
+      "source_provenance": {
+        "surfaces": [
+          "rest"
+        ],
+        "field_sources": {
+          "id": [
+            "rest"
+          ],
+          "position.x": [
+            "rest"
+          ],
+          "position.y": [
+            "rest"
+          ],
+          "replies.data": [
+            "rest"
+          ],
+          "replies.links.next": [
+            "rest"
+          ],
+          "replies.total": [
+            "rest"
+          ],
+          "replyCount": [
+            "rest"
+          ],
+          "source": [
+            "rest"
+          ],
+          "source_surfaces": [
+            "rest"
+          ],
+          "text": [
+            "rest"
+          ],
+          "type": [
+            "rest"
+          ]
+        },
+        "selected_field_sources": {
+          "id": "rest",
+          "position.x": "rest",
+          "position.y": "rest",
+          "replies.data": "rest",
+          "replies.links.next": "rest",
+          "replies.total": "rest",
+          "replyCount": "rest",
+          "source": "rest",
+          "text": "rest",
+          "type": "rest"
+        },
+        "original_items": {
+          "rest": {
+            "id": "thread",
+            "text": "Question",
+            "replyCount": 2,
+            "position": {
+              "x": 300,
+              "y": 0
+            },
+            "replies": {
+              "data": [
+                {
+                  "id": "first",
+                  "text": "First answer"
+                },
+                {
+                  "id": "second",
+                  "text": "Next page answer"
+                }
+              ],
+              "total": 2,
+              "links": {
+                "next": "/v2/boards/board-1/comments/thread/messages?cursor=2"
+              }
+            },
+            "type": "comment",
+            "source": "public_comments_collection",
+            "source_surfaces": [
+              "public_comments_collection"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "source_metadata": {
+    "rest": {
+      "exporter_version": "miro2obs-rest-2",
+      "schema_version": 1,
+      "source_surface": "rest",
+      "export_scope": "board",
+      "exported_at": "2026-12-27T17:41:49.846838+00:00",
+      "board": {
+        "id": "board-1",
+        "name": "Demo",
+        "type": "board",
+        "source": "board",
+        "source_surfaces": [
+          "board"
+        ],
+        "links": {
+          "web": "https://miro.com/app/board/board-1/?moveToWidget=board-1"
+        }
+      },
+      "provenance": {
+        "board_id": "board-1",
+        "items": {
+          "complete": true,
+          "requested_items_source": "rest_v2_experimental",
+          "sources": {
+            "board": 1,
+            "items(v2-experimental)": 2
+          },
+          "raw_count": 7,
+          "item_count": 3,
+          "endpoint_export": {
+            "complete": true,
+            "requested_items_source": "rest_v2_experimental",
+            "experimental_completed": true,
+            "source_pages": {
+              "board": 1,
+              "code_widgets(v2-experimental)": 1,
+              "connectors": 1,
+              "documents": 1,
+              "embeds": 1,
+              "frames": 1,
+              "groups": 1,
+              "items(v2-experimental)": 2,
+              "items(v2-supplement)": 1,
+              "members": 1,
+              "mindmap_nodes(v2-experimental)": 1,
+              "tags": 1
+            },
+            "source_records": {
+              "board": 1,
+              "code_widgets(v2-experimental)": 0,
+              "connectors": 0,
+              "documents": 0,
+              "embeds": 0,
+              "frames": 0,
+              "groups": 0,
+              "items(v2-experimental)": 2,
+              "items(v2-supplement)": 0,
+              "members": 0,
+              "mindmap_nodes(v2-experimental)": 0,
+              "tags": 0
+            },
+            "skipped_sources": [],
+            "partial_sources": [],
+            "raw_item_count": 7,
+            "read_details": {
+              "enabled": true,
+              "group_members": {},
+              "tag_members": {},
+              "public_reads": {
+                "frame_members": {},
+                "item_tags": {},
+                "unavailable": [],
+                "accessibility": {
+                  "checkedCount": 2,
+                  "failedCount": 0,
+                  "skippedCount": 0,
+                  "truncated": false,
+                  "results": []
+                },
+                "captured": {
+                  "accessibility": 1,
+                  "image_detail": 1,
+                  "item_detail": 2,
+                  "text_detail": 1
+                }
+              }
+            }
+          }
+        },
+        "comments": {
+          "complete": true,
+          "decision": "comments_available_with_items",
+          "available_paths": [
+            "public_comments_collection"
+          ],
+          "raw_count": 1,
+          "comment_count": 1,
+          "probe_completeness": {
+            "complete": true,
+            "reason": "all_available_comment_pages_fetched",
+            "source_available": true,
+            "all_available_pages_fetched": true,
+            "blocking_classifications": [],
+            "scope": "available_collection_pages",
+            "thread_coverage": {
+              "scope": "returned_threads_and_server_provided_nested_links",
+              "replies_verified": true,
+              "resolved_threads_verified": false,
+              "resolved_threads_reason": "checked_rest_paths_have_no_verified_resolved_thread_contract",
+              "returned_resolved_thread_ids": [],
+              "threads": [
+                {
+                  "id": "thread",
+                  "replies_verified": true,
+                  "original_replies": {
+                    "data": [
+                      {
+                        "id": "first",
+                        "text": "First answer"
+                      }
+                    ],
+                    "total": 2,
+                    "links": {
+                      "next": "/v2/boards/board-1/comments/thread/messages?cursor=2"
+                    }
+                  },
+                  "pages": [
+                    {
+                      "url": "https://api.miro.com/v2/boards/board-1/comments/thread/messages?cursor=2",
+                      "body": {
+                        "data": [
+                          {
+                            "id": "second",
+                            "text": "Next page answer"
+                          }
+                        ],
+                        "total": 2
+                      }
+                    }
+                  ],
+                  "captured_records": 2,
+                  "declared_records": 2
+                }
+              ],
+              "messages_verified": false,
+              "message_threads": [
+                {
+                  "id": "thread",
+                  "messages_verified": false,
+                  "declared_records": null
+                }
+              ]
+            }
+          },
+          "probe": {
+            "kind": "miro_comment_source_probe",
+            "board_id": "board-1",
+            "summary": {
+              "checked": 3,
+              "available": 1,
+              "comment_items": 1,
+              "available_paths": [
+                "public_comments_collection"
+              ],
+              "by_classification": {
+                "available": 1,
+                "not_found_or_endpoint_absent": 1,
+                "unsupported_or_bad_request": 1
+              }
+            },
+            "decision": "comments_available_with_items",
+            "completeness": {
+              "complete": true,
+              "reason": "all_available_comment_pages_fetched",
+              "source_available": true,
+              "all_available_pages_fetched": true,
+              "blocking_classifications": [],
+              "scope": "available_collection_pages",
+              "thread_coverage": {
+                "scope": "returned_threads_and_server_provided_nested_links",
+                "replies_verified": true,
+                "resolved_threads_verified": false,
+                "resolved_threads_reason": "checked_rest_paths_have_no_verified_resolved_thread_contract",
+                "returned_resolved_thread_ids": [],
+                "threads": [
+                  {
+                    "id": "thread",
+                    "replies_verified": true,
+                    "original_replies": {
+                      "data": [
+                        {
+                          "id": "first",
+                          "text": "First answer"
+                        }
+                      ],
+                      "total": 2,
+                      "links": {
+                        "next": "/v2/boards/board-1/comments/thread/messages?cursor=2"
+                      }
+                    },
+                    "pages": [
+                      {
+                        "url": "https://api.miro.com/v2/boards/board-1/comments/thread/messages?cursor=2",
+                        "body": {
+                          "data": [
+                            {
+                              "id": "second",
+                              "text": "Next page answer"
+                            }
+                          ],
+                          "total": 2
+                        }
+                      }
+                    ],
+                    "captured_records": 2,
+                    "declared_records": 2
+                  }
+                ],
+                "messages_verified": false,
+                "message_threads": [
+                  {
+                    "id": "thread",
+                    "messages_verified": false,
+                    "declared_records": null
+                  }
+                ]
+              }
+            },
+            "requests": [
+              {
+                "key": "public_items_type_comment",
+                "method": "GET",
+                "url": "https://api.miro.com/v2/boards/board-1/items",
+                "params": {
+                  "type": "comment",
+                  "limit": "10"
+                },
+                "expectation": "Checks whether the public board-items endpoint accepts comment as an item type.",
+                "status_code": 400,
+                "classification": "unsupported_or_bad_request",
+                "attempts": 1,
+                "body": {}
+              },
+              {
+                "key": "public_comments_collection",
+                "method": "GET",
+                "url": "https://api.miro.com/v2/boards/board-1/comments",
+                "params": {},
+                "expectation": "Checks whether a public comments collection exists under the board REST API.",
+                "status_code": 200,
+                "classification": "available",
+                "attempts": 1,
+                "body": {
+                  "data": [
+                    {
+                      "id": "thread",
+                      "text": "Question",
+                      "replyCount": 2,
+                      "position": {
+                        "x": 300,
+                        "y": 0
+                      },
+                      "replies": {
+                        "data": [
+                          {
+                            "id": "first",
+                            "text": "First answer"
+                          }
+                        ],
+                        "total": 2,
+                        "links": {
+                          "next": "/v2/boards/board-1/comments/thread/messages?cursor=2"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "pagination": {
+                  "complete": true,
+                  "pages": 1,
+                  "records": 1,
+                  "declared_total": null
+                }
+              },
+              {
+                "key": "experimental_comments_collection",
+                "method": "GET",
+                "url": "https://api.miro.com/v2-experimental/boards/board-1/comments",
+                "params": {},
+                "expectation": "Checks whether the experimental board REST API exposes comments.",
+                "status_code": 404,
+                "classification": "not_found_or_endpoint_absent",
+                "attempts": 1,
+                "body": {}
+              }
+            ],
+            "comments": [
+              {
+                "id": "thread",
+                "text": "Question",
+                "replyCount": 2,
+                "position": {
+                  "x": 300,
+                  "y": 0
+                },
+                "replies": {
+                  "data": [
+                    {
+                      "id": "first",
+                      "text": "First answer"
+                    },
+                    {
+                      "id": "second",
+                      "text": "Next page answer"
+                    }
+                  ],
+                  "total": 2,
+                  "links": {
+                    "next": "/v2/boards/board-1/comments/thread/messages?cursor=2"
+                  }
+                },
+                "type": "comment",
+                "source": "public_comments_collection"
+              }
+            ]
+          }
+        },
+        "assets": {
+          "strategy": "source_items_only",
+          "stable_enrichment": null,
+          "local_names_copied": 0
+        }
+      },
+      "completeness": {
+        "complete": true,
+        "items": {
+          "complete": true
+        },
+        "comments": {
+          "complete": true,
+          "scope": "available_collection_pages",
+          "thread_coverage": {
+            "scope": "returned_threads_and_server_provided_nested_links",
+            "replies_verified": true,
+            "resolved_threads_verified": false,
+            "resolved_threads_reason": "checked_rest_paths_have_no_verified_resolved_thread_contract",
+            "returned_resolved_thread_ids": [],
+            "threads": [
+              {
+                "id": "thread",
+                "replies_verified": true,
+                "original_replies": {
+                  "data": [
+                    {
+                      "id": "first",
+                      "text": "First answer"
+                    }
+                  ],
+                  "total": 2,
+                  "links": {
+                    "next": "/v2/boards/board-1/comments/thread/messages?cursor=2"
+                  }
+                },
+                "pages": [
+                  {
+                    "url": "https://api.miro.com/v2/boards/board-1/comments/thread/messages?cursor=2",
+                    "body": {
+                      "data": [
+                        {
+                          "id": "second",
+                          "text": "Next page answer"
+                        }
+                      ],
+                      "total": 2
+                    }
+                  }
+                ],
+                "captured_records": 2,
+                "declared_records": 2
+              }
+            ],
+            "messages_verified": false,
+            "message_threads": [
+              {
+                "id": "thread",
+                "messages_verified": false,
+                "declared_records": null
+              }
+            ]
+          }
+        },
+        "assets": {
+          "complete": true,
+          "checked": true,
+          "missing": [],
+          "optional_missing": [],
+          "requirements": {
+            "images": 1,
+            "documents": 0,
+            "doc_formats": 0,
+            "embeds": 0,
+            "image_previews": 0,
+            "failed": 0,
+            "optional_failed": 0
+          },
+          "files": {
+            "rest_Доска 1_image.png": {
+              "size": 7495,
+              "sha256": "138fe4b05e440572ff249e57e5da862b973a9aed2bc150fb37f4de7a129ca5fd"
+            }
+          }
+        }
+      }
+    },
+    "web_sdk": {
+      "schema_version": 1,
+      "source_surface": "web_sdk",
+      "export_scope": "board",
+      "exporter_version": "20260727-complete-json",
+      "capture_profile": "maximum_board_v1",
+      "provenance": {
+        "items": {
+          "method": "miro.board.get",
+          "scope": "api_exposed_board_items",
+          "raw_count": 2,
+          "serialized_count": 2
+        },
+        "serialization": {
+          "issue_count": 0,
+          "issues": [],
+          "error_count": 0,
+          "errors": []
+        }
+      },
+      "completeness": {
+        "complete": true,
+        "capture_complete": true,
+        "board_complete": false,
+        "coverage_basis": "miro.board.get_api_surface",
+        "known_limitations": [
+          "unsupported_item_details_unavailable",
+          "unsupported_parent_children_not_enumerated",
+          "comment_content_unavailable"
+        ],
+        "items": {
+          "complete": true,
+          "raw_count": 2,
+          "serialized_count": 2,
+          "serialization_errors": []
+        },
+        "serialization": {
+          "complete": true,
+          "issues": [],
+          "errors": []
+        }
+      },
+      "exported_at": "2026-12-27T17:41:49.829438+00:00",
+      "board": {
+        "id": "board-1"
+      },
+      "summary": {
+        "total": 2,
+        "by_type": {
+          "text": 1,
+          "sticky_note": 1
+        }
+      }
+    }
+  },
+  "provenance": {
+    "merge_strategy": "rest_canonical_with_web_sdk_missing_field_enrichment",
+    "board_id": "board-1",
+    "source_exported_at": {
+      "rest": "2026-12-27T17:41:49.846838+00:00",
+      "web_sdk": "2026-12-27T17:41:49.829438+00:00"
+    },
+    "source_skew_seconds": 0.0174,
+    "counts": {
+      "items": 4,
+      "comments": 1,
+      "rest_items": 3,
+      "web_sdk_items": 2,
+      "rest_comments": 1,
+      "web_sdk_comments": 0
+    },
+    "assets": {
+      "strategy": "referenced_rest_assets_plus_merged_downloads",
+      "source": "source_metadata.rest"
+    }
+  },
+  "completeness": {
+    "complete": true,
+    "capture_complete": true,
+    "board_complete": false,
+    "coverage_basis": "rest_plus_web_sdk_union",
+    "known_limitations": [
+      "public_api_exposed_data_only",
+      "unsupported_parent_children_not_enumerated"
+    ],
+    "rest": {
+      "complete": true,
+      "items": 3,
+      "comments": 1
+    },
+    "web_sdk": {
+      "complete": true,
+      "items": 2,
+      "comments": 0
+    },
+    "comments": {
+      "complete": true,
+      "items": 1,
+      "scope": "available_collection_pages",
+      "thread_coverage": {
+        "scope": "returned_threads_and_server_provided_nested_links",
+        "replies_verified": true,
+        "resolved_threads_verified": false,
+        "resolved_threads_reason": "checked_rest_paths_have_no_verified_resolved_thread_contract",
+        "returned_resolved_thread_ids": [],
+        "threads": [
+          {
+            "id": "thread",
+            "replies_verified": true,
+            "original_replies": {
+              "data": [
+                {
+                  "id": "first",
+                  "text": "First answer"
+                }
+              ],
+              "total": 2,
+              "links": {
+                "next": "/v2/boards/board-1/comments/thread/messages?cursor=2"
+              }
+            },
+            "pages": [
+              {
+                "url": "https://api.miro.com/v2/boards/board-1/comments/thread/messages?cursor=2",
+                "body": {
+                  "data": [
+                    {
+                      "id": "second",
+                      "text": "Next page answer"
+                    }
+                  ],
+                  "total": 2
+                }
+              }
+            ],
+            "captured_records": 2,
+            "declared_records": 2
+          }
+        ],
+        "messages_verified": false,
+        "message_threads": [
+          {
+            "id": "thread",
+            "messages_verified": false,
+            "declared_records": null
+          }
+        ]
+      }
+    },
+    "assets": {
+      "complete": true,
+      "checked": true,
+      "missing": [],
+      "optional_missing": [],
+      "requirements": {
+        "images": 1,
+        "documents": 0,
+        "doc_formats": 0,
+        "embeds": 0,
+        "failed": 0,
+        "optional_failed": 0,
+        "image_previews": 0
+      },
+      "files": {
+        "rest_Доска 1_image.png": {
+          "size": 7495,
+          "sha256": "138fe4b05e440572ff249e57e5da862b973a9aed2bc150fb37f4de7a129ca5fd"
+        }
+      }
+    }
+  }
+}

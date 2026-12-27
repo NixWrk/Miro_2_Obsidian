@@ -89,8 +89,8 @@ python -m scripts.miro_source_expansion_workflow analyze `
   --output-dir work\source_expansion
 ```
 
-The exports must belong to the same board. Use **Export board** in the Web SDK
-panel; selection and generated-probe exports do not claim full-board capture.
+The exports must belong to the same board. Use **Export board** followed by
+**Download JSON** in the Web SDK panel. Selection and probe exports are excluded.
 
 ## Separate probes
 

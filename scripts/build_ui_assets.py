@@ -7,6 +7,11 @@ from miro2obsidian.ui_theme import THEME_SCRIPT, theme_css
 SDK_CSS = """
 .sdk-shell{max-width:1060px}.sdk-shell .rail{position:static}
 .sdk-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:24px}
+.sdk-card .originals{display:flex;align-items:flex-start;gap:8px;cursor:pointer;margin:0 0 16px}
+.sdk-card input{width:18px;height:18px;flex-shrink:0;margin:2px 0}
+.sdk-card #export-status{margin:16px 0 0;line-height:1.45}
+.sdk-card .controls #download-json:enabled{background:var(--yellow);color:#242137}
+.sdk-shell details[open] summary{margin-bottom:12px}
 .controls{display:flex;flex-wrap:wrap;gap:10px}button:disabled{opacity:.5;cursor:default}
 .controls button:not(#export-board),#create-generated-probe{background:var(--control);color:var(--ink);border:1px solid var(--border)}
 .controls button:not(#export-board):hover,#create-generated-probe:hover{background:var(--control-hover)}
@@ -16,6 +21,9 @@ background:var(--canvas);border:1px solid var(--border);border-radius:12px;font:
 .sdk-shell details{padding:18px;margin-top:18px}.sdk-version{color:var(--muted);font-size:12px}
 @media(max-width:800px){.sdk-shell .rail{padding:16px 20px}.sdk-shell .theme-toggle{display:inline-block;margin:14px 10px 0 0}
 .sdk-shell .language-switch{display:inline-flex}.sdk-shell h1{font-size:27px}.sdk-card{padding:18px}}
+@media(max-width:500px){.sdk-shell .rail p,.sdk-shell .local-tag{display:none}.sdk-shell main.content{padding:16px}
+.sdk-shell .rail{padding:10px 16px}.sdk-shell .brand{font-size:18px}.sdk-shell .theme-toggle{margin:8px 4px 0 0}
+.sdk-shell .controls button{flex:1 1 144px;font-size:14px;padding:10px}.sdk-shell .page-header{margin-bottom:16px}}
 """
 
 

@@ -12,12 +12,22 @@ from unittest.mock import patch
 
 from miro2obsidian import application
 from scripts import miro_pipeline
+from tests.test_merge_miro_sources import websdk_export
 from Json_2_Canvas.Scale_engine import ViewProfile  # noqa: E402
 from miro2obsidian.application import (
     resolve_scale,
     run_existing_json_pipeline,
     run_rest_experimental_pipeline,
 )
+
+
+def publish_empty_board(path: Path):
+    """Model the converter's publication callback without doing any layout."""
+    def convert(*args, publish_canvas, **kwargs):
+        publish_canvas(path, {"nodes": [], "edges": []})
+        return str(path)
+
+    return convert
 
 
 def complete_source_export(
@@ -122,6 +132,7 @@ class MiroPipelineTests(unittest.TestCase):
     def test_canonical_existing_source_uses_canonical_completeness_sections(self) -> None:
         payload = {
             "source_surface": "canonical",
+            "source_metadata": {"rest": {}, "web_sdk": {}},
             "items": [],
             "completeness": {
                 "complete": True,
@@ -166,7 +177,7 @@ class MiroPipelineTests(unittest.TestCase):
                 ) as scale,
                 patch(
                     "miro2obsidian.application.convert_miro_to_canvas",
-                    return_value=str(expected_canvas),
+                    side_effect=publish_empty_board(expected_canvas),
                 ) as convert,
                 patch(
                     "miro2obsidian.application.share_board_attachments",
@@ -236,6 +247,7 @@ class MiroPipelineTests(unittest.TestCase):
             root = Path(tmp)
             source_json = root / "board.json"
             websdk_json = root / "websdk.json"
+            sdk = websdk_export([])
             with (
                 patch(
                     "miro2obsidian.application.export_complete_board_source",
@@ -243,7 +255,7 @@ class MiroPipelineTests(unittest.TestCase):
                 ) as export,
                 patch(
                     "miro2obsidian.application.load_json",
-                    return_value={"source_surface": "web_sdk"},
+                    return_value=sdk,
                 ) as load,
                 patch("miro2obsidian.application.merge_sources", return_value=merged) as merge,
                 patch(
@@ -256,7 +268,7 @@ class MiroPipelineTests(unittest.TestCase):
                 ),
                 patch(
                     "miro2obsidian.application.convert_miro_to_canvas",
-                    return_value=str(root / "board.canvas"),
+                    side_effect=publish_empty_board(root / "board.canvas"),
                 ),
                 patch(
                     "miro2obsidian.application.share_board_attachments",
@@ -276,7 +288,7 @@ class MiroPipelineTests(unittest.TestCase):
         load.assert_called_once_with(websdk_json)
         merge.assert_called_once_with(
             rest_payload,
-            {"source_surface": "web_sdk"},
+            sdk,
             board_id="board-1",
         )
         staged_rest = export.call_args.kwargs["output_path"]
@@ -307,7 +319,7 @@ class MiroPipelineTests(unittest.TestCase):
                     "miro2obsidian.application.export_complete_board_source",
                     side_effect=export_to_stage,
                 ),
-                patch("miro2obsidian.application.load_json", return_value={}),
+                patch("miro2obsidian.application.load_json", return_value=websdk_export([])),
                 patch(
                     "miro2obsidian.application.merge_sources",
                     side_effect=ValueError("Web SDK board mismatch"),
@@ -496,7 +508,7 @@ class MiroPipelineTests(unittest.TestCase):
                 ),
                 patch(
                     "miro2obsidian.application.convert_miro_to_canvas",
-                    return_value=str(expected_canvas),
+                    side_effect=publish_empty_board(expected_canvas),
                 ) as convert,
                 patch(
                     "miro2obsidian.application.share_board_attachments",
@@ -706,7 +718,7 @@ class MiroPipelineTests(unittest.TestCase):
         )
         sidecar = root / f"{name}_files"
         sidecar.mkdir()
-        (sidecar / "pic.png").write_bytes(image_bytes)
+        (sidecar / "pic.png").write_bytes(b"\x89PNG\r\n\x1a\n" + image_bytes)
         return source_json
 
     def test_default_pipeline_shares_identical_attachment_across_two_boards(

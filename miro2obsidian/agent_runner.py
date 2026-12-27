@@ -17,6 +17,8 @@ from urllib.parse import urlsplit
 from miro2obsidian.browser_bridge import BrowserLoginRequired, start_browser_bridge
 from miro2obsidian.schema import CURRENT_SCHEMA_VERSION, validate_board
 from scripts.merge_miro_sources import validate_canonical_export
+from scripts.miro_capability_probe import load_json
+from scripts.miro_rest_export_board import verify_export_files
 
 
 AGENT_RESULT_SCHEMA = {
@@ -119,6 +121,8 @@ def build_agent_prompt(
         + ("Write JSON and its attachment sidecar; Obsidian and Canvas are not required. " if raw_export else "Validate the written Canvas. ") +
         "Operate the Miro "
         "browser UI yourself for app setup and Web SDK export where possible. "
+        "In the exporter panel choose Export board, wait for readiness, then Download JSON. "
+        "Do not use Export selection or any probe actions. "
         + browser_hint +
         "If login, MFA, or administrator approval prevents progress, return "
         "needs_user with the matching reason. Do not claim maximum coverage without a verified Web SDK "
@@ -190,8 +194,9 @@ def _verified_source(path_text: str, *, vault_root: Path, board_url: str) -> Pat
     if not source.is_file() or not source.is_relative_to(vault_root.resolve()):
         raise ValueError("Agent canonical source must be inside the selected vault.")
     board_id = _canonical_board_url(board_url).split("/app/board/", 1)[1].strip("/")
-    payload = json.loads(source.read_text(encoding="utf-8-sig"))
+    payload = load_json(source)
     validate_canonical_export(payload, expected_board_id=board_id)
+    verify_export_files(payload, source)
     return source
 
 
@@ -204,10 +209,6 @@ def _verified_artifact(
     if output_format == "raw-json":
         if path.suffix.lower() != ".json":
             raise ValueError("Agent output is not a JSON export.")
-        payload = json.loads(path.read_text(encoding="utf-8-sig"))
-        completeness = payload.get("completeness") if isinstance(payload, dict) else None
-        if not isinstance(completeness, dict) or completeness.get("complete") is not True:
-            raise ValueError("Agent JSON export is incomplete.")
     else:
         if path.suffix.lower() != ".canvas":
             raise ValueError("Agent output is not a Canvas.")
@@ -254,6 +255,8 @@ def _verified_outcome(
         vault_root=vault_root,
         output_format=output_format,
     )
+    if output_format == "raw-json" and artifact != source:
+        raise ValueError("Agent JSON artifact must be the verified canonical source.")
     return AgentOutcome("complete", artifact, source)
 
 

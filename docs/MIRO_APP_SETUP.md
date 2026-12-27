@@ -2,6 +2,8 @@
 
 **English** | [Russian](MIRO_APP_SETUP.ru.md)
 
+[Open the illustrated guide](start.html#en) in a browser from the extracted package.
+
 This guide explains why Miro to Obsidian needs a user-owned Miro Developer App,
 how to create one, and which parts of setup are manual today.
 
@@ -12,9 +14,7 @@ how to create one, and which parts of setup are manual today.
 - Allow longer when a team administrator must approve the app.
 - The app is configured once and can then export every board that the authorized
   Miro user and installed app are allowed to read.
-- The current pre-release still requires Python, a local server, and a manual Web
-  SDK JSON download. The planned first-run wizard will remove those technical
-  steps.
+- The desktop can receive data directly from the open board or use a manual download.
 
 This local-first program uses an app you configure in your account. This repository must not
 ship one shared client secret that silently gives unrelated users access to each
@@ -30,8 +30,8 @@ other's boards.
 | No Web SDK capture | Capture the maximum board payload exposed inside the open board |
 | No repeatable source verification | Validate board identity, freshness, completeness, and provenance |
 
-The combined REST and Web SDK path produces the maximum data exposed by Miro's
-public APIs. It still cannot recover hidden internals that Miro does not expose.
+The combined path preserves the available REST and Web SDK records.
+See the [capability matrix](MIRO_CAPABILITIES.md) for missing or restricted data.
 
 ## Before you start
 
@@ -40,8 +40,8 @@ You need:
 - a Miro account that can open the target board;
 - permission to install an app in the team that owns that board, or help from
   that team's administrator;
-- this repository and Python 3.13 for the current pre-release;
-- an Obsidian vault for the final Canvas.
+- a packaged build or this repository with Python 3.13;
+- a folder for the export. An Obsidian vault is only needed for Canvas.
 
 A Miro Developer team is a safe sandbox for testing, but an app installed only
 there will not appear on a board owned by another team. Install the same app in
@@ -58,10 +58,10 @@ the team that owns the real board.
 4. Enter `Miro Full Exporter` and select a Developer team. If Miro requires an
    Enterprise Developer team, the organization administrator must set it up.
    A regular team named `Dev team` is not proof that it is a Developer team.
-5. Before **Create app**, leave **Expire user authorization token** unchecked
-   for this version. It does not automatically renew expiring tokens, and Miro
-   does not allow changing this choice after creation. If you already created
-   an expiring app, reconnect after expiry or create an app with the supported setting.
+5. For a one-time export keep **Expire user authorization token** enabled.
+   [Miro recommends expiring access](https://developers.miro.com/docs/getting-started-with-oauth).
+   The default lifetime is one hour. Reconnect after expiry in this version.
+   Only use long-lived access if your organization permits it.
 
 Keep Miro, email sign-in and authorization in the same browser. A login
 completed in another browser does not authorize this one. The desktop setup
@@ -127,9 +127,8 @@ automation**, the resulting access token is also stored in the current user's OS
 credential store when available; **Forget saved token** removes it. See [three modes](WORKFLOW_MODES.md).
 
 The **Paste** buttons beside the fields can transfer values copied from Miro
-straight into the GUI. The secret field is masked. Leave the irreversible
-**Expire user authorization token** option unchecked when creating the app:
-the current client does not automatically refresh OAuth tokens.
+straight into the GUI. The secret field is masked. The current client does
+not automatically refresh OAuth tokens.
 
 If the target board is absent, select **Switch Miro team** and choose the team
 that owns it in the OAuth window. For automation without the GUI, use environment
@@ -145,7 +144,7 @@ There is no need to save these values in a project file.
 
 ## 6. Check the REST connection
 
-Install runtime dependencies and start the desktop application:
+Open the packaged desktop application. For a source checkout, use these commands.
 
 ```powershell
 python -m pip install .
@@ -162,7 +161,17 @@ items, REST comments, and required downloadable assets.
 
 ## 7. Add the Web SDK capture for maximum export
 
-Start the local Web SDK server in a second terminal:
+For automatic transfer, select **REST + Web SDK → Automatically**, choose the
+folder and start the export. Keep the board open. Allow local network access
+for miro.com if the browser asks. After 20 seconds, open your app from
+**More apps** if it has not started yet. The local server starts automatically.
+
+### Manual transfer with From file…
+
+In **Export method and coverage**, click **Start Web SDK server**. Keep the
+window open until the board file has downloaded. Click **Stop Web SDK server**
+when done. Closing the window also stops the server. If you prefer the
+terminal, use this command instead.
 
 ```powershell
 miro2obsidian websdk-serve --port 8766
@@ -173,25 +182,25 @@ Then:
 1. Open the target board in Miro.
 2. Open **+ More apps** or **+ More tools** in the board's left toolbar.
 3. Select the app under the name you gave it, for example `Miro Full Exporter`.
-4. Select **Export board**, not **Export selection**.
-5. Keep the downloaded JSON. It must be from the same board and close in time to
+4. Optionally select **Include original images in JSON** for a larger file.
+   Click **Export board**. A selection cannot be merged.
+5. Click **Download JSON** when ready. It must be from the same board and close in time to
    the REST export.
-6. In the GUI, expand **Export method and coverage** and use **Browse** in
+6. In the GUI, expand **Export method and coverage** if hidden and use **Browse** in
    **Whole-board Web SDK JSON (required)**. This section also provides inline steps and
    copy buttons for the server command and App URL. REST + Web SDK is required
    by default; explicitly select **REST only (less data)** to skip this capture.
    In the CLI, pass it with `--websdk-json` as shown in the
    project [README](../README.md#export-maximum-public-api-data).
 
-The current Web SDK download is a manual bridge. The planned local companion
-will receive it directly over loopback, verify a one-time session nonce, and
-merge it with REST without asking the user to manage JSON files.
+The manual panel keeps the file on your computer. An automatic request only
+accepts a fresh whole-board export for the requested ID.
 
 ## Common problems
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| `ERR_CONNECTION_REFUSED` in Miro | Local server is not running on the configured port | Start `serve_no_cache.py` on port `8766` |
+| `ERR_CONNECTION_REFUSED` in Miro | Local server is not running on the configured port | Click **Start Web SDK server** and check the App URL uses port `8766` |
 | `404 File not found` | App URL points to an old path or another static server | Use `http://localhost:8766/index.html` |
 | App is absent from the board | It is installed in another team | Install it in the team that owns the board |
 | OAuth callback fails | Redirect URI differs by host, port, or path | Use exactly `http://localhost:8765/callback` in Miro and locally |
@@ -200,7 +209,16 @@ merge it with REST without asking the user to manage JSON files.
 | `WinError 5` while writing Canvas | Obsidian has locked the new file | Close Obsidian, retry the export, and open the Canvas after successful completion |
 | Probe action reports missing permission | The app is read-only | Add `boards:write` only for that intentional probe |
 
-## Planned beginner experience
+## After connection
+
+Continue to [exporting a folder](start.html#en). Choose **Open folder**
+on the result screen and keep the full `_miro_sources` directory together.
+Use **Check a saved export** on the first screen to check your copy.
+
+<details>
+<summary>Interface plans for developers</summary>
+
+The following goals are for future releases. You can export with the current version without completing them.
 
 The product target is: download, run, follow one wizard, choose a board and an
 Obsidian vault, then select **Export**. A beginner should not need a terminal,
@@ -266,6 +284,8 @@ A release is beginner-ready when a person on a clean Windows computer can:
 5. complete a maximum export without handling JSON files or local servers;
 6. recover from a closed browser, wrong team, missing scope, or occupied port;
 7. find the resulting Canvas and a plain-language completeness report.
+
+</details>
 
 ## Official Miro references
 

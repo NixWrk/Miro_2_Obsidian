@@ -36,6 +36,7 @@ from scripts.audit_web_board_pipeline import (  # noqa: E402
     safe_name,
 )
 from scripts.miro_export_bundle import (  # noqa: E402
+    asset_inventory,
     copy_referenced_sidecar,
     is_link_or_reparse,
     publish_staged_bundle,
@@ -70,6 +71,7 @@ from scripts.miro_oauth_token import (  # noqa: E402
 from scripts.miro_rest_export_board import (  # noqa: E402
     download_export_assets,
     export_complete_board_source,
+    image_preview_count,
     stable_enrichment_items,
     resolve_token_from_args,
     validate_export_assets,
@@ -561,11 +563,12 @@ def materialize_source(
                 )
 
             with staged_export_path(output_json) as staged_json:
+                sidecar_records = [
+                    *canonical["items"],
+                    *stable_enrichment_items(rest_root),
+                ]
                 copy_referenced_sidecar(
-                    [
-                        *canonical["items"],
-                        *stable_enrichment_items(rest_root),
-                    ],
+                    sidecar_records,
                     source_json=rest_json,
                     staged_json=staged_json,
                 )
@@ -594,11 +597,17 @@ def materialize_source(
                     "checked": True,
                     "missing": missing_assets,
                     "optional_missing": optional_missing,
-                    "requirements": asset_stats,
+                    "requirements": {
+                        **asset_stats,
+                        "image_previews": image_preview_count(canonical["items"]),
+                    },
                 }
                 canonical["completeness"]["capture_complete"] = not missing_assets
                 canonical["completeness"]["complete"] = not missing_assets
                 if not missing_assets:
+                    canonical["completeness"]["assets"]["files"] = asset_inventory(
+                        sidecar_records, staged_json
+                    )
                     validate_canonical_export(
                         canonical, expected_board_id=board.board_id
                     )

@@ -24,6 +24,7 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
+from Miro_2_Json.public_reads import collect_public_reads
 from Miro_2_Json.utils import (
     add_extension_unique,
     ensure_unique_filename,
@@ -603,6 +604,7 @@ def get_items_on_board(
     confirm_exp_fallback: Optional[Callable[[int], bool]] = None,
     metadata: dict | None = None,
     read_details: bool = True,
+    expand_public_reads: bool = False,
 ) -> list[dict]:
     """
     Сбор доступных объектов и дополнительных чтений Miro REST v2.
@@ -646,6 +648,22 @@ def get_items_on_board(
     def log(msg: str) -> None:
         if logger:
             logger(msg)
+
+    def board_get(url, params):
+        response = sess.get(url, params=params, timeout=30)
+        # A board can need thousands of detail calls. Respect the shared
+        # per-app/user quota before the next request, including asset downloads.
+        headers = getattr(response, "headers", {})
+        try:
+            remaining = int(headers.get("X-RateLimit-Remaining"))
+            reset = int(headers.get("X-RateLimit-Reset"))
+        except (ValueError, TypeError):
+            return response
+        delay = reset - time.time() + 1
+        if remaining < 500 and 0 < delay <= 62:
+            log(f"Miro request limit: waiting {int(delay) + 1} seconds.")
+            time.sleep(delay)
+        return response
 
     def fmt_counts(cnt: Counter) -> str:
         pairs = sorted(cnt.items(), key=lambda kv: (-kv[1], kv[0]))
@@ -724,7 +742,7 @@ def get_items_on_board(
                 raise RuntimeError(f"{source} pagination repeated the same request.")
             seen_requests.add(request_key)
 
-            response = sess.get(request_url, params=params, timeout=30)
+            response = board_get(request_url, params)
             if response.status_code >= 400:
                 try:
                     error_body = response.json()
@@ -812,14 +830,18 @@ def get_items_on_board(
         if expected_total is not None and captured_records != expected_total:
             raise RuntimeError(f"{source} pagination did not capture declared total.")
 
-    def fetch_single(url: str, as_type: str, source: str, expected_id: str | None = None) -> None:
+    def get_object(url: str, params=None) -> dict:
         if not _miro_api_url_is_allowed(url):
-            raise RuntimeError(f"{source} endpoint left api.miro.com.")
-        response = sess.get(url, timeout=30)
+            raise RuntimeError("REST endpoint left api.miro.com.")
+        response = board_get(url, params)
         response.raise_for_status()
         payload = response.json()
         if not isinstance(payload, dict):
-            raise RuntimeError(f"{source} endpoint returned malformed data.")
+            raise RuntimeError("REST endpoint returned malformed data.")
+        return payload
+
+    def fetch_single(url: str, as_type: str, source: str, expected_id: str | None = None) -> None:
+        payload = get_object(url)
         if expected_id is not None and str(payload.get("id") or "") != expected_id:
             raise RuntimeError(f"{source} endpoint returned a different item ID.")
         payload.setdefault("type", as_type)
@@ -894,9 +916,23 @@ def get_items_on_board(
     ]
     for url, t, src in others:
         try:
-            fetch_cursor_paginated(url, t, src, offset_mode=(src == "tags"))
+            fetch_cursor_paginated(url, t, src, offset_mode=src in {"tags", "members"})
         except requests.HTTPError as e:
             status = getattr(e.response, "status_code", None)
+            # Some installations lack the legacy plural collection routes.
+            # Only a missing first page can use the documented type filter.
+            if (expand_public_reads and src in {"frames", "documents", "embeds"}
+                    and status in {404, 405, 501} and not source_pages[src]):
+                replacement = f"items(v2-type:{t})"
+                first = len(all_items)
+                fetch_cursor_paginated(f"{base_v2}/items", t, replacement, query_params={"type": t})
+                if any(item.get("type") != t or not item.get("id") for item in all_items[first:]):
+                    raise RuntimeError(f"{replacement} returned an invalid item type or identity.")
+                read_evidence.setdefault("collection_routes", {})[src] = {
+                    "status": status, "captured_with": replacement,
+                }
+                log(f"{src}: HTTP {status}, read the complete filtered items collection.")
+                continue
             if status in (401, 403):
                 # вытащим человеческое сообщение из тела ответа, если есть
                 try:
@@ -920,7 +956,7 @@ def get_items_on_board(
 
     # ---- метаданные доски
     try:
-        fetch_single(base_v2, "board", "board")
+        fetch_single(base_v2, "board", "board", board_id)
     except requests.HTTPError as e:
         status = getattr(e.response, "status_code", None)
         if status in (401, 403):
@@ -978,6 +1014,13 @@ def get_items_on_board(
 
             fetch_cursor_paginated(f"{base_v2}/items", "item", f"tag_members:{tag_id}", tag_member, {"tag_id": tag_id}, offset_mode=True)
             read_evidence["tag_members"][tag_id] = [str(item["id"]) for item in all_items[first:] if item.get("id")]
+
+        if expand_public_reads:
+            read_evidence["public_reads"] = collect_public_reads(
+                items=all_items, stable=base_v2, experimental=base_exp,
+                use_experimental=prefer_experimental_items, pages=fetch_cursor_paginated,
+                get=get_object, log=log,
+            )
 
     log(f"Получено: {len(all_items)} объектов ({fmt_counts(Counter(i['type'] for i in all_items))})")
     if metadata is not None:
@@ -1416,6 +1459,7 @@ def download_all(
         )
 
         # ФОЛЛБЕК: у некоторых изображений нет original — пробуем preview
+        used_preview = False
         if not got_path and is_image:
             url_preview = _with_image_params(raw, fmt="preview")
             if url_preview:
@@ -1428,9 +1472,13 @@ def download_all(
                     overwrite_when_guessing_ext=(strategy == "overwrite"),
                     expected_kind="image",
                 )
+                used_preview = bool(got_path)
 
         if got_path:
             res["local_name"] = got_path.name
+            if is_image:
+                # This records the successful request, not the image's resolution.
+                res["asset_variant"] = "preview" if used_preview else "original_requested"
             if on_file_done:
                 safe_ui_call(gui_root or fp, on_file_done, item_id)
         else:

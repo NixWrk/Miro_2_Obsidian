@@ -15,6 +15,8 @@ ROOT = Path(SPECPATH).resolve().parent
 PLAYWRIGHT_DIR = Path(playwright_package.__file__).resolve().parent
 
 datas = [
+    (str(ROOT / "docs" / "start.html"), "share/miro2obsidian/docs"),
+    (str(ROOT / "docs" / "guide" / "*.png"), "share/miro2obsidian/docs/guide"),
     (str(ROOT / "miro2obsidian" / "schemas"), "miro2obsidian/schemas"),
     (str(ROOT / "tools" / "obsidian_plugins" / "canvas-zoom-unlock"), "tools/obsidian_plugins/canvas-zoom-unlock"),
     (str(ROOT / "tools" / "miro_websdk_exporter"), "share/miro2obsidian/websdk"),

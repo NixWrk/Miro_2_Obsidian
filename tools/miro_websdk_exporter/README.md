@@ -4,6 +4,25 @@ Buildless Miro app for capturing the maximum board JSON exposed by the Web SDK.
 It is a complementary source for the canonical REST+Web SDK production union
 and a probe tool for source-limited item families.
 
+## Direct transfer to a folder
+
+After installing the app on the board team, keep the App URL at
+`http://localhost:8766/index.html`. Use **Automatically** or
+`miro2obsidian --board-url "<link>" --export-folder "<folder>" --websdk-auto --stored-token`.
+This starts a loopback server and opens the board. Allow local network access
+for miro.com if prompted. Open the installed app on the board if Miro has
+not loaded it after 20 seconds. Original images are requested automatically.
+
+The background frame polls `/api/session`. Only the requested board runs
+the collector. The server checks its Host, Origin and per-process token,
+validates freshness and the full capture before publishing a local copy,
+and rejects unsolicited or oversized uploads (default 512 MiB).
+Do not expose this service beyond loopback. A local process with access to
+the server can register requests. See [storage and retention](../../docs/WORKFLOW_MODES.md).
+The manual panel keeps working with **Export board → Download JSON**.
+
+## Panel controls
+
 Both screens use the shared Miro → Obsidian theme. **EN / RU** selects the
 interface language; **Obsidian dark theme** toggles appearance. Exported JSON
 and board content keep their original values. Appearance preferences are saved
@@ -31,7 +50,10 @@ http://localhost:8766/index.html
 
 3. Upload `icon-outline.svg` and `icon-color.svg`, install the app into the
    target board's team, and open it from `+ More apps` / `+ More tools`.
-4. Press `Export board` and download the JSON.
+4. Optionally select `Include original images in JSON`. It increases memory use
+   and file size. Press `Export board`, wait for the ready message and click
+   `Download JSON`. Select the download in the desktop app for the same board.
+   See the [illustrated guide](../../docs/start.html#en).
 
 The recommended split keeps the Web SDK app on `8766` and the REST OAuth
 callback on `8765`, so both roles cannot intercept each other.
@@ -79,7 +101,7 @@ does not appear on the target board.
 
 ## Board payload contract
 
-Only `Export board` produces the profile accepted by the canonical merge:
+Both automatic capture and `Export board` produce the profile accepted by the canonical merge:
 
 - `schema_version: 1`;
 - `exporter_version: "20260727-complete-json"`;

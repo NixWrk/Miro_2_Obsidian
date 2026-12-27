@@ -23,6 +23,8 @@
       <pre id="status" data-ui-message="Waiting for Miro Web SDK..." aria-live="polite">Waiting for Miro Web SDK...</pre>
     </main></div>
     <script src="https://miro.com/app/static/sdk/v2/miro.js"></script>
+    <script src="./exporter.js"></script>
+    <script src="./handoff.js"></script>
     <script>
       (function () {
         const panelUrl = "panel.html";
@@ -43,6 +45,17 @@
           setStatus("Exporter panel opened.");
         }
 
+        async function checkForExport() {
+          let delay = 3000;
+          try {
+            const result = await window.Miro2ObsidianHandoff.runPendingExport();
+            if (result.state === "error" || result.state === "no-server") delay = 15000;
+          } catch {
+            delay = 15000;
+          }
+          window.setTimeout(checkForExport, delay);
+        }
+
         async function init() {
           openPanelButton.addEventListener("click", openExporterPanel);
 
@@ -53,6 +66,7 @@
 
           await miro.board.ui.on("icon:click", openExporterPanel);
           openPanelButton.disabled = false;
+          checkForExport();
           setStatus("Ready. Click the app icon on the Miro toolbar to open the exporter panel.");
         }
 

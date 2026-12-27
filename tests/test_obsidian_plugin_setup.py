@@ -35,6 +35,18 @@ def runtime_hashes(path: Path) -> dict[str, str]:
 
 
 class ObsidianPluginSetupTests(unittest.TestCase):
+    def test_wheel_includes_all_pinned_zoom_unlock_assets(self) -> None:
+        import tomllib
+        from scripts.obsidian_plugin_setup import ZOOM_UNLOCK_SHA256
+
+        root = Path(__file__).resolve().parents[1]
+        metadata = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+        files = metadata["tool"]["setuptools"]["data-files"]["share/miro2obsidian/canvas-zoom-unlock"]
+        self.assertEqual({
+            Path(name).name: hashlib.sha256((root / name).read_bytes()).hexdigest()
+            for name in files
+        }, ZOOM_UNLOCK_SHA256)
+
     def test_setup_enables_existing_advanced_canvas_and_local_zoom_plugin(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             vault = Path(tmp) / "vault"

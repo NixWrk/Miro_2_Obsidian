@@ -40,9 +40,10 @@ def test_inline_setup_preserves_fields_and_reports_errors_without_dialogs(tmp_pa
         setup.advance()
         assert setup.busy
         assert setup.client_id.cget("state") == "disabled"
-        app._clear_saved_token.assert_called_once()
+        app._clear_saved_token.assert_not_called()
         callbacks = app.authenticate_and_refresh_boards.call_args.kwargs
         callbacks["on_error"]("synthetic failure")
+        app._clear_saved_token.assert_not_called()
         assert not setup.busy
         assert setup.client_id.get() == "synthetic-id"
         assert setup.client_secret.get() == "synthetic-secret"

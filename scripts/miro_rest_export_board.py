@@ -10,6 +10,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from scripts.sdk_originals import check_original_files, save_originals
+
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 MIRO_JSON_DIR = REPO_ROOT / "Miro_2_Json"
@@ -23,6 +25,7 @@ from Miro_2_Json.miro_downloader import (  # noqa: E402
     get_items_on_board,
 )
 from scripts.miro_export_bundle import (  # noqa: E402
+    asset_inventory,
     publish_staged_bundle,
     referenced_local_names,
     sidecar_path,
@@ -90,6 +93,7 @@ def export_board_items(
         confirm_skip_source=lambda source, status, message: False,
         confirm_exp_fallback=reject_partial_fallback,
         metadata=endpoint_metadata,
+        expand_public_reads=True,
     )
     if endpoint_metadata.get("complete") is not True:
         raise RuntimeError("REST item export reported incomplete endpoint coverage.")
@@ -416,10 +420,6 @@ def _required_asset_resources(
 ]:
     images = [item for item in items if item.get("type") == "image"]
     documents = [item for item in items if item.get("type") == "document"]
-    for item in images:
-        _ensure_data_url(item, "imageUrl", IMAGE_URL_KEYS)
-    for item in documents:
-        _ensure_data_url(item, "documentUrl", DOCUMENT_URL_KEYS)
     doc_formats = [
         item
         for item in items
@@ -431,7 +431,7 @@ def _required_asset_resources(
         item
         for item in items
         if item.get("type") == "embed"
-        and _ensure_data_url(item, "previewUrl", EMBED_PREVIEW_URL_KEYS)
+        and _first_data_url(item, EMBED_PREVIEW_URL_KEYS)
     ]
     return images, documents, doc_formats, embeds
 
@@ -444,6 +444,20 @@ def summarize_export_asset_requirements(items: list[dict[str, Any]]) -> dict[str
         "doc_formats": len(doc_formats),
         "embeds": len(embeds),
     }
+
+
+def image_preview_count(items: list[dict[str, Any]]) -> int:
+    return sum(item.get("type") == "image" and item.get("asset_variant") == "preview"
+               for item in items)
+
+
+def validate_asset_counts(items: list[dict[str, Any]], requirements: dict[str, Any]) -> None:
+    expected = summarize_export_asset_requirements(items)
+    if "image_previews" in requirements:
+        expected["image_previews"] = image_preview_count(items)
+    for key, count in expected.items():
+        if _required_int(requirements, key, label="asset requirements") != count:
+            raise ValueError(f"Export asset requirements.{key} does not match the items")
 
 
 def validate_export_assets(
@@ -479,6 +493,12 @@ def download_export_assets(
     safe_board = output_path.stem
 
     images, documents, doc_formats, embeds = _required_asset_resources(items)
+    for item in images:
+        _ensure_data_url(item, "imageUrl", IMAGE_URL_KEYS)
+    for item in documents:
+        _ensure_data_url(item, "documentUrl", DOCUMENT_URL_KEYS)
+    for item in embeds:
+        _ensure_data_url(item, "previewUrl", EMBED_PREVIEW_URL_KEYS)
 
     def run_download_passes(
         resources: list[dict[str, Any]],
@@ -642,6 +662,34 @@ def stable_enrichment_items(payload: dict[str, Any]) -> list[dict[str, Any]]:
     return items
 
 
+def verify_export_files(payload: dict[str, Any], source_json: Path) -> None:
+    """Recheck a validated REST or canonical envelope against the local folder."""
+    items = payload["items"]
+    assets = payload["completeness"]["assets"]
+    rest = payload["source_metadata"]["rest"] if payload["source_surface"] == "canonical" else payload
+    records = [*items, *stable_enrichment_items(rest)]
+    if payload["source_surface"] == "canonical" and "miro_mcp" in payload["source_metadata"]:
+        from miro2obsidian.miro_mcp import verify_files
+
+        records.extend(verify_files(payload["source_metadata"]["miro_mcp"], source_json))
+    try:
+        actual = asset_inventory(records, source_json)
+    except (RuntimeError, OSError) as exc:
+        raise ValueError(f"Invalid export asset: {exc}") from exc
+    if payload["source_surface"] == "canonical":
+        check_original_files(payload, actual)
+    if "files" in assets:
+        declared = assets["files"]
+        if not isinstance(declared, dict) or declared.keys() != actual.keys():
+            raise ValueError("Export asset checksum inventory does not match referenced files")
+        for name, info in actual.items():
+            if declared[name] != info:
+                raise ValueError(f"Export asset size or checksum mismatch: {name}")
+    missing = validate_export_assets(items, output_path=source_json)
+    if missing:
+        raise ValueError("Invalid required export assets: " + "; ".join(missing[:5]))
+
+
 def _required_int(mapping: dict[str, Any], key: str, *, label: str) -> int:
     value = mapping.get(key)
     if isinstance(value, bool) or not isinstance(value, int) or value < 0:
@@ -791,6 +839,7 @@ def validate_rest_payload_integrity(
         raise ValueError(
             "REST optional asset failure count does not match optional missing files"
         )
+    validate_asset_counts(items, requirements)
     assets_complete = assets.get("complete") is True
     if assets_complete != (not missing):
         raise ValueError("REST asset completeness does not match missing files")
@@ -809,16 +858,18 @@ def validate_rest_payload_integrity(
 def _copy_asset_local_names(
     base_items: list[dict[str, Any]], donor_items: list[dict[str, Any]]
 ) -> int:
-    donor_names = {
-        str(item.get("id")): str(item.get("local_name") or "")
+    donors = {
+        str(item.get("id")): item
         for item in donor_items
         if item.get("id") is not None and item.get("local_name")
     }
     copied = 0
     for item in base_items:
-        local_name = donor_names.get(str(item.get("id") or ""))
-        if local_name and not item.get("local_name"):
-            item["local_name"] = local_name
+        donor = donors.get(str(item.get("id") or ""))
+        if donor and not item.get("local_name"):
+            item["local_name"] = donor["local_name"]
+            if "asset_variant" in donor:
+                item["asset_variant"] = donor["asset_variant"]
             copied += 1
     return copied
 
@@ -833,6 +884,7 @@ def _build_complete_board_source(
     allow_missing_assets: bool = False,
     board_name: str | None = None,
     board_url: str | None = None,
+    sdk_originals: dict[str, str] | None = None,
     logger: Any | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Write the richest proven REST source without replacing canonical items."""
@@ -864,7 +916,10 @@ def _build_complete_board_source(
     optional_missing: list[str] = []
     stable_asset_provenance: dict[str, Any] | None = None
     copied = 0
+    sdk_images = []
     if download_assets:
+        if sdk_originals:
+            sdk_images = save_originals(items, sdk_originals, output_path)
         download_export_assets(
             items, output_path=output_path, token=token, logger=log, strict=False
         )
@@ -899,6 +954,7 @@ def _build_complete_board_source(
 
     asset_stats = {
         **requirements,
+        "image_previews": image_preview_count(items),
         "failed": len(missing_assets),
         "optional_failed": len(optional_missing),
     }
@@ -943,6 +999,7 @@ def _build_complete_board_source(
                 ),
                 "stable_enrichment": stable_asset_provenance,
                 "local_names_copied": copied,
+                **({"web_sdk_originals": sdk_images} if sdk_images else {}),
             },
         },
         completeness=completeness,
@@ -952,6 +1009,10 @@ def _build_complete_board_source(
     if board_url:
         payload["board"].setdefault("url", board_url)
     validate_rest_payload_integrity(payload, require_complete=not allow_missing_assets)
+    if asset_complete and download_assets:
+        completeness["assets"]["files"] = asset_inventory(
+            [*items, *stable_enrichment_items(payload)], output_path
+        )
     write_json(output_path, payload)
     return payload, {
         "path": str(output_path),
@@ -978,6 +1039,7 @@ def export_complete_board_source(
     allow_missing_assets: bool = False,
     board_name: str | None = None,
     board_url: str | None = None,
+    sdk_originals: dict[str, str] | None = None,
     logger: Any | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Build and publish one self-consistent REST JSON/sidecar bundle."""
@@ -991,6 +1053,7 @@ def export_complete_board_source(
             allow_missing_assets=allow_missing_assets,
             board_name=board_name,
             board_url=board_url,
+            sdk_originals=sdk_originals,
             logger=logger,
         )
         publish_staged_bundle(staged_json, output_path)

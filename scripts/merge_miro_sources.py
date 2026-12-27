@@ -12,15 +12,20 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS_DIR = REPO_ROOT / "scripts"
 
 from scripts.miro_capability_probe import iter_items, load_json, normalize_item_type  # noqa: E402
+from scripts.sdk_originals import image_originals, save_originals, validate_originals  # noqa: E402
 from scripts.miro_export_bundle import (  # noqa: E402
+    asset_inventory,
     copy_referenced_sidecar,
+    protect_input_file,
     publish_staged_bundle,
     staged_export_path,
 )
 from scripts.miro_rest_export_board import (  # noqa: E402
     download_export_assets,
+    image_preview_count,
     stable_enrichment_items,
     summarize_export_asset_requirements,
+    validate_asset_counts,
     validate_export_assets,
     validate_optional_export_assets,
     validate_rest_payload_integrity,
@@ -408,6 +413,7 @@ def validate_websdk_export(
             for outcome in outcomes
         ):
             raise ValueError("Web SDK additional read outcomes are malformed or failed")
+        validate_originals(read_enrichment, items)
     item_provenance = provenance.get("items") if isinstance(provenance, dict) else None
     if not isinstance(item_provenance, dict):
         raise ValueError("Web SDK provenance.items is required")
@@ -597,6 +603,31 @@ def validate_rest_export(
     }
 
 
+def _validate_selected_values(
+    record: dict[str, Any], originals: dict[str, dict[str, Any]],
+    normalized: dict[str, dict[str, Any]], *, label: str,
+) -> None:
+    """Replay REST priority, including nested fields and complete reply lists."""
+    sdk = normalized.get("web_sdk", originals.get("web_sdk", {}))
+    expected = deepcopy(originals.get("rest", sdk))
+    if "rest" in originals and sdk:
+        _deep_enrich(expected, sdk)
+    # The canonical wrapper replaces these two endpoint-level annotations.
+    # A download can add a local name, variant or normalized URL after merge.
+    for key in ("source_surfaces", "source_provenance"):
+        expected.pop(key, None)
+
+    def check_fields(fields: dict, actual: dict) -> None:
+        for key, value in fields.items():
+            candidate = actual.get(key)
+            if isinstance(value, dict) and isinstance(candidate, dict):
+                check_fields(value, candidate)
+            elif key not in actual or type(candidate) is not type(value) or candidate != value:
+                raise ValueError(f"{label} value disagrees with source provenance: {key}")
+
+    check_fields(expected, record)
+
+
 def validate_canonical_export(
     payload: Any,
     *,
@@ -624,6 +655,9 @@ def validate_canonical_export(
 
     items = _validate_item_list(payload, source_label="Canonical")
     comments = _validate_comment_list(payload, source_label="Canonical")
+    completeness = payload.get("completeness")
+    assets = completeness.get("assets") if isinstance(completeness, dict) else None
+    has_inventory = isinstance(assets, dict) and "files" in assets
     source_records: dict[str, dict[str, list[dict[str, Any]]]] = {
         "rest": {"items": [], "comments": []},
         "web_sdk": {"items": [], "comments": []},
@@ -654,7 +688,8 @@ def validate_canonical_export(
                     f"Canonical {label} #{index} is missing original source provenance"
                 )
             originals = provenance["original_items"]
-            if list(originals) != surfaces or provenance.get("surfaces") != surfaces:
+            if (set(originals) != set(surfaces) or provenance.get("surfaces") != surfaces
+                    or surfaces != [s for s in source_records if s in surfaces]):
                 raise ValueError(
                     f"Canonical {label} #{index} source provenance does not match surfaces"
                 )
@@ -677,20 +712,24 @@ def validate_canonical_export(
                 normalized["web_sdk"] = normalize_websdk_item(
                     ordered_originals["web_sdk"]
                 )
-            expected_provenance = _item_provenance(ordered_originals, normalized)
+            expected_provenance = _item_provenance(
+                ordered_originals, normalized, selected_record=record if has_inventory else None
+            )
             if provenance.get("field_sources") != expected_provenance["field_sources"]:
                 raise ValueError(
                     f"Canonical {label} #{index} field provenance is inconsistent"
                 )
             selected_fields = provenance.get("selected_field_sources")
             if (
-                selected_fields is not None
+                (selected_fields is not None or has_inventory)
                 and selected_fields != expected_provenance["selected_field_sources"]
             ):
                 raise ValueError(
                     f"Canonical {label} #{index} selected field provenance is inconsistent"
                 )
-    completeness = payload.get("completeness")
+            _validate_selected_values(
+                record, ordered_originals, normalized, label=f"Canonical {label} #{index}"
+            )
     if not isinstance(completeness, dict) or completeness.get("complete") is not True:
         raise ValueError("Canonical completeness.complete must be true")
     if completeness.get("capture_complete") is not True:
@@ -731,6 +770,7 @@ def validate_canonical_export(
         raise ValueError("Canonical required asset failure count must be zero")
     if requirement_counts["optional_failed"] != len(optional_missing):
         raise ValueError("Canonical optional asset failure count is inconsistent")
+    validate_asset_counts(items, requirements)
 
     board_id = source_board_id(payload)
     if not board_id:
@@ -780,6 +820,10 @@ def validate_canonical_export(
         raise ValueError(
             "Canonical provenance counts do not match source and union records"
         )
+    for surface, collections in source_records.items():
+        for collection, entries in collections.items():
+            if source_counts[f"{surface}_{collection}"] != len(entries):
+                raise ValueError(f"Canonical {surface} {collection} count disagrees with original records")
     if comment_union_count != len(comments):
         raise ValueError("Canonical comment completeness count does not match comments")
     asset_provenance = provenance.get("assets")
@@ -795,7 +839,6 @@ def validate_canonical_export(
         raise ValueError("Canonical source metadata and timestamps are required")
     current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     parsed_source_dates: list[datetime] = []
-    parsed_by_surface: dict[str, datetime] = {}
     for surface in ("rest", "web_sdk"):
         metadata = source_metadata.get(surface)
         if not isinstance(metadata, dict) or metadata.get("source_surface") != surface:
@@ -815,7 +858,7 @@ def validate_canonical_export(
                 f"Canonical {surface} source is stale (older than {max_age_hours:g} hours)"
             )
         parsed_source_dates.append(parsed)
-        parsed_by_surface[surface] = parsed
+
 
     reconstructed_rest = {
         **deepcopy(source_metadata["rest"]),
@@ -835,6 +878,17 @@ def validate_canonical_export(
         max_age_hours=max_age_hours,
         now=current,
     )
+    original_coverage = reconstructed_rest["completeness"]["comments"].get("thread_coverage")
+    if completeness["comments"].get("thread_coverage") != original_coverage:
+        raise ValueError("Canonical comment thread coverage disagrees with REST evidence")
+    rest_assets = reconstructed_rest["completeness"]["assets"]
+    if "files" in rest_assets:
+        rest_files = rest_assets["files"]
+        merged_files = assets.get("files")
+        if not isinstance(rest_files, dict) or not isinstance(merged_files, dict) or any(
+            name not in merged_files or merged_files[name] != info for name, info in rest_files.items()
+        ):
+            raise ValueError("Canonical asset checksums disagree with REST evidence")
     validate_websdk_export(
         reconstructed_web,
         expected_board_id=board_id,
@@ -842,10 +896,28 @@ def validate_canonical_export(
         now=current,
     )
 
+    if any("miro_mcp" in node for node in (source_metadata, provenance, source_dates, completeness)):
+        from miro2obsidian.miro_mcp import linkage, validate_capture
+
+        mcp = source_metadata.get("miro_mcp")
+        captured_at = validate_capture(mcp, board_id)
+        if (provenance.get("miro_mcp") != linkage(mcp, payload)
+                or source_dates.get("miro_mcp") != mcp["exported_at"]
+                or completeness.get("miro_mcp") != mcp["coverage"]):
+            raise ValueError("Miro MCP provenance or coverage mismatch.")
+        inventory = assets.get("files", {})
+        if not isinstance(inventory, dict) or any(
+            inventory.get(name) != expected for name, expected in mcp["files"].items()
+        ):
+            raise ValueError("Miro MCP files disagree with the canonical inventory.")
+        if captured_at > current + timedelta(minutes=5) or (
+            max_age_hours >= 0 and current - captured_at > timedelta(hours=max_age_hours)
+        ):
+            raise ValueError("Miro MCP capture is stale or in the future.")
+        parsed_source_dates.append(captured_at)
+
     declared_skew = provenance.get("source_skew_seconds")
-    actual_skew = abs(
-        parsed_by_surface["rest"] - parsed_by_surface["web_sdk"]
-    ).total_seconds()
+    actual_skew = (max(parsed_source_dates) - min(parsed_source_dates)).total_seconds()
     if (
         isinstance(declared_skew, bool)
         or not isinstance(declared_skew, (int, float))
@@ -926,18 +998,9 @@ def _leaf_paths(value: Any, prefix: tuple[str, ...] = ()) -> Iterable[str]:
         yield ".".join(prefix)
 
 
-def _selected_field_sources(
-    source_items: dict[str, dict[str, Any]], normalized: dict[str, dict[str, Any]]
-) -> dict[str, str]:
-    selected: dict[str, str] = {}
-    for surface, item in {**source_items, **normalized}.items():
-        for path in _leaf_paths(item):
-            selected.setdefault(path, surface)
-    return dict(sorted(selected.items()))
-
-
 def _item_provenance(
-    source_items: dict[str, dict[str, Any]], normalized: dict[str, dict[str, Any]]
+    source_items: dict[str, dict[str, Any]], normalized: dict[str, dict[str, Any]],
+    *, selected_record: dict[str, Any] | None,
 ) -> dict[str, Any]:
     field_sources: dict[str, list[str]] = {}
     for surface, item in {**source_items, **normalized}.items():
@@ -945,10 +1008,18 @@ def _item_provenance(
             field_sources.setdefault(path, [])
             if surface not in field_sources[path]:
                 field_sources[path].append(surface)
+    # Earlier exports recorded the first available source for every path,
+    # even if a scalar on REST blocked a nested SDK field. Only actual merged
+    # leaves have a selected value. The wrapper annotations are generated.
+    selected_paths = field_sources.keys()
+    if selected_record is not None:
+        selected_paths = selected_paths & set(_leaf_paths({
+            k: v for k, v in selected_record.items() if k not in {"source_provenance", "source_surfaces"}
+        }))
     return {
         "surfaces": list(source_items),
         "field_sources": dict(sorted(field_sources.items())),
-        "selected_field_sources": _selected_field_sources(source_items, normalized),
+        "selected_field_sources": {path: field_sources[path][0] for path in sorted(selected_paths)},
         "original_items": deepcopy(source_items),
     }
 
@@ -960,7 +1031,9 @@ def _with_provenance(
     normalized: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     canonical["source_surfaces"] = list(source_items)
-    canonical["source_provenance"] = _item_provenance(source_items, normalized or {})
+    canonical["source_provenance"] = _item_provenance(
+        source_items, normalized or {}, selected_record=canonical
+    )
     return canonical
 
 
@@ -1061,13 +1134,13 @@ def merge_sources(
         normalized = {"web_sdk": normalized_web} if normalized_web else {}
         merged_items.append(_with_provenance(canonical, sources, normalized=normalized))
 
-    board = deepcopy(websdk_root.get("board") or {})
     rest_board = (
         rest_root.get("board")
         if isinstance(rest_root, dict) and isinstance(rest_root.get("board"), dict)
         else {}
     )
-    _deep_enrich(board, rest_board)
+    board = deepcopy(rest_board)
+    _deep_enrich(board, websdk_root.get("board") or {})
     board.setdefault("id", websdk_info["board_id"])
     merged_comments = _merge_comments(rest_root, websdk_root)
     latest_export = max(rest_info["exported_at"], websdk_info["exported_at"])
@@ -1134,6 +1207,22 @@ def merge_sources(
     }
 
 
+def add_mcp_evidence(merged: dict[str, Any], capture: dict[str, Any]) -> None:
+    """Attach independent board reads to an unpublished union, preserving item selection."""
+    from miro2obsidian.miro_mcp import linkage, validate_capture
+
+    validate_capture(capture, source_board_id(merged))
+    sources = merged["provenance"]["source_exported_at"]
+    sources["miro_mcp"] = capture["exported_at"]
+    dates = [parse_exported_at(value, source_label=key) for key, value in sources.items()]
+    merged["source_metadata"]["miro_mcp"] = capture
+    merged["provenance"]["miro_mcp"] = linkage(capture, merged)
+    merged["completeness"]["miro_mcp"] = deepcopy(capture["coverage"])
+    merged["provenance"]["source_skew_seconds"] = (max(dates) - min(dates)).total_seconds()
+    merged["exported_at"] = max(dates).isoformat()
+    merged["merged_at"] = max(datetime.now(timezone.utc), max(dates)).isoformat()
+
+
 def finalize_merged_export(
     merged: dict[str, Any],
     *,
@@ -1144,9 +1233,12 @@ def finalize_merged_export(
     max_source_skew_minutes: float = DEFAULT_MAX_SOURCE_SKEW_MINUTES,
 ) -> dict[str, Any]:
     payload = deepcopy(merged)
+    originals = image_originals(payload.get("source_metadata", {}).get("web_sdk", {}))
     if token is None:
         source_missing = validate_export_assets(
-            payload["items"], output_path=source_json
+            [item for item in payload["items"] if not (
+                item.get("type") == "image" and str(item.get("id")) in originals and not item.get("local_name")
+            )], output_path=source_json
         )
         if source_missing:
             raise RuntimeError(
@@ -1165,6 +1257,8 @@ def finalize_merged_export(
             source_json=source_json,
             staged_json=staged_json,
         )
+        if originals:
+            save_originals(payload["items"], originals, staged_json)
         asset_stats = None
         if token is not None:
             asset_stats = download_export_assets(
@@ -1173,6 +1267,12 @@ def finalize_merged_export(
                 token=token,
                 strict=False,
             )
+        if "miro_mcp" in payload["source_metadata"]:
+            from miro2obsidian.miro_mcp import materialize, validate_capture
+
+            mcp = payload["source_metadata"]["miro_mcp"]
+            validate_capture(mcp, source_board_id(payload))
+            sidecar_records.extend(materialize(mcp, staged_json))
         output_missing = validate_export_assets(
             payload["items"], output_path=staged_json
         )
@@ -1190,7 +1290,8 @@ def finalize_merged_export(
                 if token is not None
                 else "referenced_rest_assets_only"
             ),
-            "source": str(source_json),
+            "source": "source_metadata.rest",
+            **({"web_sdk_originals": sorted(originals)} if originals else {}),
         }
         requirements = asset_stats or {
             **summarize_export_asset_requirements(payload["items"]),
@@ -1202,7 +1303,8 @@ def finalize_merged_export(
             "checked": True,
             "missing": [],
             "optional_missing": optional_missing,
-            "requirements": requirements,
+            "requirements": {**requirements, "image_previews": image_preview_count(payload["items"])},
+            "files": asset_inventory(sidecar_records, staged_json),
         }
         payload["completeness"]["capture_complete"] = True
         payload["completeness"]["complete"] = True
@@ -1238,6 +1340,8 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
+    protect_input_file(args.websdk_json, args.output, label="Web SDK capture")
+    protect_input_file(args.rest_json, args.output, label="REST export")
     merged = merge_sources(
         load_json(args.rest_json),
         load_json(args.websdk_json),

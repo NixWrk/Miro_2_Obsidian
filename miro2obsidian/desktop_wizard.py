@@ -1,12 +1,14 @@
 """Contextual navigation around the existing desktop application service."""
 
 from pathlib import Path
+import sys
+import threading
 import webbrowser
 
 from miro2obsidian import desktop_ui as ctk
 from Json_2_Canvas.output_formats import MIRO_CANVAS, OUTPUT_FORMATS, RAW_JSON
 from miro2obsidian.desktop_actions import open_output_folder, obsidian_uri
-from miro2obsidian.export_methods import REST_ONLY, websdk_selection_error
+from miro2obsidian.export_methods import MCP_ONLY, REST_ONLY, SDK_AUTO, WITH_MCP, websdk_selection_error
 
 EXPORT_DATA = "Export data"
 FOR_OBSIDIAN = "For Obsidian"
@@ -40,8 +42,28 @@ class GuidedWorkflow:
 
     def finish(self):
         a = self.app
-        ctk.CTkLabel(self.pages[1], text="Choose a Miro board or an existing export.", anchor="w").grid(
-            row=0, column=0, columnspan=4, sticky="we", padx=12, pady=16)
+        self.first_steps = ctk.CTkFrame(self.pages[0], fg_color="transparent")
+        self.first_steps.grid(row=8, column=0, columnspan=4, sticky="we", padx=12, pady=12)
+        ctk.CTkLabel(self.first_steps, text="Before you start", font=ctk.CTkFont(size=18, weight="bold")).pack(anchor="w")
+        for line in (
+            "1. Connect your Miro app to the team that owns the board. The setup wizard shows the settings to copy.",
+            "2. For the most data, download the whole board inside Miro. Choose REST only to skip that file and collect less data.",
+            "3. Choose an export folder. You can create an Obsidian Canvas later, even offline.",
+        ):
+            ctk.CTkLabel(self.first_steps, text=line, wraplength=600, justify="left").pack(anchor="w", pady=5)
+        actions = ctk.CTkFrame(self.pages[0], fg_color="transparent")
+        actions.grid(row=9, column=0, columnspan=4, sticky="w", padx=12, pady=4)
+        self.connect = ctk.CTkButton(actions, text="Set up Miro app", command=a.open_miro_setup)
+        self.connect.grid(row=0, column=0, sticky="w", padx=(0, 10))
+        self.offline = ctk.CTkButton(actions, text="Use a saved export", command=self.use_export)
+        self.offline.grid(row=0, column=1, sticky="w", padx=(0, 10))
+        self.verify_button = ctk.CTkButton(actions, text="Check a saved export", command=self.choose_export)
+        self.verify_button.grid(row=0, column=2, sticky="w")
+        self.guide = ctk.CTkButton(self.pages[0], text="Illustrated guide", command=self.open_guide)
+        if self.guide_file().is_file():
+            self.guide.grid(row=10, column=0, columnspan=4, sticky="w", padx=12, pady=10)
+        self.source_hint = ctk.CTkLabel(self.pages[1], text="Choose a Miro board or an existing export.", anchor="w")
+        self.source_hint.grid(row=0, column=0, columnspan=4, sticky="we", padx=12, pady=12)
         self.destination_hint = ctk.CTkLabel(self.pages[2], text="Choose any folder for the JSON and attachments.", anchor="w")
         self.destination_hint.grid(
             row=0, column=0, columnspan=4, sticky="we", padx=12, pady=16)
@@ -61,7 +83,7 @@ class GuidedWorkflow:
             if isinstance(child, ctk.CTkLabel) and getattr(child, "_original_text", "") == "Vault root (auto)":
                 child.grid_remove()
         self.sdk_toggle = ctk.CTkButton(self.pages[1], text="Export method and coverage", command=self.toggle_sdk)
-        self.sdk_toggle.grid(row=4, column=0, columnspan=4, sticky="w", padx=12, pady=12)
+        self.sdk_toggle.grid(row=1, column=3, sticky="e", padx=10, pady=6)
         self.connection_extras = []
         for child in a.account_frame.winfo_children():
             if getattr(child, "_original_text", "") in {"Switch Miro team", "Forget saved token"}:
@@ -69,13 +91,68 @@ class GuidedWorkflow:
                 child.grid_remove()
         self.connection_open = False
         ctk.CTkButton(a.account_frame, text="Connection options", command=self.toggle_connection).grid(
-            row=3, column=0, columnspan=4, sticky="w", padx=10, pady=8)
+            row=1, column=3, sticky="e", padx=10, pady=7)
         for row, child in enumerate(self.connection_extras, 4):
             child.grid(row=row, column=0, columnspan=4, sticky="w", padx=10, pady=7)
             child.grid_remove()
         self.order_source_controls()
         self.context()
         self.show(0)
+
+    def guide_file(self):
+        root = Path(sys.executable).parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[1]
+        local = root / "docs" / "start.html"
+        if local.is_file():
+            return local
+        bundled = Path(getattr(sys, "_MEIPASS", sys.prefix))
+        return bundled / "share" / "miro2obsidian" / "docs" / "start.html"
+
+    def open_guide(self):
+        language = self.app.ui.preferences["language"]
+        webbrowser.open(self.guide_file().as_uri() + "#" + language)
+
+    def use_export(self):
+        self.app.source_mode.set("Existing JSON")
+        self.source_changed("Existing JSON")
+        self.show(1)
+
+    def choose_export(self):
+        selected = ctk.filedialog.askopenfilename(filetypes=[("JSON files", "*.json")])
+        if selected:
+            self.verify(Path(selected))
+
+    def verify(self, path):
+        from miro2obsidian.application import inspect_existing_source
+
+        self.verify_button.configure(state="disabled")
+        self.error.configure(text="Checking the JSON and its files…")
+
+        def finish(message):
+            self.error.configure(text=message)
+            self.verify_button.configure(state="normal")
+
+        def check():
+            try:
+                payload, status = inspect_existing_source(path)
+                if status["issues"]:
+                    if isinstance(payload, dict) and payload.get("source_surface") == "miro_mcp":
+                        from miro2obsidian.application import verify_mcp_snapshot
+
+                        verify_mcp_snapshot(payload, source_json=path)
+                        message = "MCP snapshot verified. For Canvas, export with REST + Web SDK."
+                    elif isinstance(payload, dict) and payload.get("source_surface") == "web_sdk":
+                        message = "This is the file from inside Miro. Choose a Miro board and select it under REST + Web SDK to finish the export."
+                    else:
+                        message = "Cannot verify this export. Select the final JSON from the export folder and keep the matching files beside it."
+                elif "files" not in status["assets"]:
+                    message = "Files found. This older export has no checksums to check for changes."
+                else:
+                    message = "Export verified. The files match the JSON. You can move them together or create a Canvas."
+            except (OSError, ValueError, RuntimeError, TypeError, KeyError):
+                message = "Cannot verify this export. Select the final JSON from the export folder and keep the matching files beside it."
+            self.app.after(0, finish, message)
+
+        threading.Thread(target=check, daemon=True).start()
 
     def order_source_controls(self):
         """Place prerequisites before the choices they unlock, in reading order."""
@@ -94,7 +171,7 @@ class GuidedWorkflow:
                 child.grid_configure(row=0, column=0, columnspan=4, sticky="w")
             elif text in {"Refresh boards", "Authenticate / refresh"}:
                 self.refresh_button = child
-                child.grid_configure(row=1, column=0, columnspan=4, sticky="w")
+                child.grid_configure(row=1, column=0, columnspan=3, sticky="w")
             elif text == "Board":
                 child.grid_configure(row=2, column=0)
         a.board_menu.grid_configure(row=2, column=1, columnspan=3)
@@ -164,6 +241,7 @@ class GuidedWorkflow:
         return websdk_selection_error(
             source_mode=a.source_mode.get(), workflow_mode=a.workflow_mode.get(),
             method=a.export_method.get(), path=a.websdk_path.get().strip(),
+            automatic=a.websdk_choice.get() == SDK_AUTO,
             allow_missing_assets=a.allow_missing_assets.get(),
         )
 
@@ -208,6 +286,7 @@ class GuidedWorkflow:
         self.app.export_purpose.configure(state="disabled" if busy else "normal")
         self.app.output_format.configure(state="disabled" if busy else "normal")
         self.app.export_method.configure(state="disabled" if busy else "normal")
+        self.app.websdk_choice.configure(state="disabled" if busy else "normal")
 
     def toggle_advanced(self):
         self.advanced_open = not self.advanced_open
@@ -227,6 +306,8 @@ class GuidedWorkflow:
 
     def workflow_changed(self, mode):
         self.app.on_workflow_mode_changed(mode)
+        for control in (self.first_steps, self.offline, self.connect):
+            control.grid_remove() if mode == "Agent" else control.grid()
         values = ["Miro account", "Miro URL"]
         if mode != "Agent":
             values += ["Miro URL list", "Existing JSON"]
@@ -265,14 +346,24 @@ class GuidedWorkflow:
         if not miro and a.output_format.get() == RAW_JSON:
             a.output_format.set(self.canvas_format)
         raw_export = a.output_format.get() == RAW_JSON
-        a.export_purpose.configure(values=[EXPORT_DATA, FOR_OBSIDIAN] if miro else [FOR_OBSIDIAN])
+        snapshot = miro and not agent and a.export_method.get() == MCP_ONLY
+        if snapshot and not raw_export:
+            self.canvas_format = a.output_format.get()
+            a.output_format.set(RAW_JSON)
+            raw_export = True
+        choices = [EXPORT_DATA] if snapshot else ([EXPORT_DATA, FOR_OBSIDIAN] if miro else [FOR_OBSIDIAN])
+        a.export_purpose.configure(values=choices)
         a.export_purpose.set(EXPORT_DATA if raw_export else FOR_OBSIDIAN)
         if not raw_export:
             self.canvas_format = a.output_format.get()
-        a.output_format.configure(values=list(OUTPUT_FORMATS) if raw_export else [value for value in OUTPUT_FORMATS if value != RAW_JSON])
+        a.output_format.configure(values=[RAW_JSON] if snapshot else (list(OUTPUT_FORMATS) if raw_export else [value for value in OUTPUT_FORMATS if value != RAW_JSON]))
         a.on_format_changed(a.output_format.get())
         a.destination_label.configure(text="Export folder" if raw_export else "Canvas folder")
-        self.destination_hint.configure(text="Choose any folder for the JSON and attachments." if raw_export else "Choose a folder inside your Obsidian vault.")
+        self.destination_hint.configure(
+            text="Your JSON and files go in _miro_sources. To keep an earlier export, choose a new folder."
+            if raw_export else "Choose a folder inside your Obsidian vault.",
+            wraplength=570, justify="left",
+        )
         for widget in (a.output_format, a.format_label):
             widget.grid_remove() if raw_export else widget.grid()
         # Export controls stay available independently of Canvas layout settings.
@@ -281,27 +372,41 @@ class GuidedWorkflow:
         a.agent_settings_button.grid() if agent else a.agent_settings_button.grid_remove()
         if hasattr(a, "connection_label"):
             a.connection_label.grid() if miro else a.connection_label.grid_remove()
-        a.stable_items_checkbox.grid() if miro else a.stable_items_checkbox.grid_remove()
+        a.stable_items_checkbox.grid() if miro and not snapshot else a.stable_items_checkbox.grid_remove()
+        if snapshot:
+            a.allow_missing_assets_checkbox.grid_remove()
+        for control in a.url_frame.winfo_children():
+            if getattr(control, "_original_text", "") in {"Authenticate", "Set up Miro app"}:
+                control.grid_remove() if snapshot else control.grid()
+        a.board_id.grid_configure(columnspan=3 if snapshot else 2)
         a.install_obsidian_plugins_checkbox.grid() if a.output_format.get() == "advanced-canvas" else a.install_obsidian_plugins_checkbox.grid_remove()
         # SDK capture is relevant only to Miro workflows handled by this app.
         sdk = (a.source_mode.get() in {"Miro URL", "Miro URL list"} or
                (a.source_mode.get() == "Miro account" and self.boards_ready)) and not agent
         if sdk:
+            self.source_hint.grid_remove()
+            a.source_mode.grid_configure(columnspan=2)
             self.sdk_toggle.grid()
         else:
             self.sdk_toggle.grid_remove()
+            a.source_mode.grid_configure(columnspan=3)
+            self.source_hint.grid()
+        a.websdk_help.coverage.grid_remove() if snapshot else a.websdk_help.coverage.grid()
         if sdk and self.sdk_open:
             self.sdk.grid(row=5, column=0, columnspan=4, sticky="we", padx=12, pady=8)
         else:
             self.sdk.grid_remove()
-        from_file = a.export_method.get() != REST_ONLY and a.source_mode.get() != "Miro URL list"
+        combined = a.export_method.get() not in {REST_ONLY, MCP_ONLY}
+        a.mcp_hint.grid() if a.export_method.get() == WITH_MCP else a.mcp_hint.grid_remove()
+        a.mcp_only_hint.grid() if a.export_method.get() == MCP_ONLY else a.mcp_only_hint.grid_remove()
+        automatic = combined and a.websdk_choice.get() == SDK_AUTO
+        batch = a.source_mode.get() == "Miro URL list"
+        from_file = combined and not automatic and not batch
+        a.websdk_choice.grid() if combined else a.websdk_choice.grid_remove()
+        a.websdk_auto_hint.grid() if automatic else a.websdk_auto_hint.grid_remove()
         for child in (a.websdk_file_label, a.websdk_path, a.websdk_browse, a.websdk_help.frame):
             child.grid() if from_file else child.grid_remove()
-        a.websdk_help.batch_note.grid() if a.source_mode.get() == "Miro URL list" else a.websdk_help.batch_note.grid_remove()
-        if hasattr(a, "websdk_choice"):
-            from_file = a.websdk_choice.get() == "From file…"
-            for child in (a.websdk_path, a.websdk_browse):
-                child.grid() if from_file else child.grid_remove()
+        a.websdk_help.batch_note.grid() if combined and batch and not automatic else a.websdk_help.batch_note.grid_remove()
         if raw_export:
             self.advanced.grid_remove()
             self.advanced_toggle.grid_remove()
@@ -310,7 +415,18 @@ class GuidedWorkflow:
             if self.advanced_open:
                 self.advanced.grid(row=8, column=0, columnspan=4, sticky="we", padx=12, pady=8)
 
-    def show_result(self, path, source_json, output_format, *, degraded=False, item_count=None):
+    def show_mcp_result(self, path, coverage):
+        if self.result_frame is not None:
+            self.result_frame.destroy()
+        self.result_frame = ctk.CTkFrame(self.pages[3], fg_color="transparent")
+        self.result_frame.grid(row=1, column=0, columnspan=4, sticky="we", padx=12, pady=12)
+        for text in ("MCP snapshot saved", "For Canvas, export with REST + Web SDK.",
+                     f"Miro MCP reads saved: {coverage['successful_calls']}",
+                     f"Miro MCP limitations: {coverage['limitations']}", str(path)):
+            ctk.CTkLabel(self.result_frame, text=text, wraplength=690, justify="left").pack(anchor="w", pady=4)
+        ctk.CTkButton(self.result_frame, text="Open folder", command=lambda: self.open_result(path.parent)).pack(anchor="w")
+
+    def show_result(self, path, source_json, output_format, *, degraded=False, results=()):
         """Offer actions on the written export without running another import."""
         if self.result_frame is not None:
             self.result_frame.destroy()
@@ -322,13 +438,48 @@ class GuidedWorkflow:
         ctk.CTkLabel(self.result_frame, text=summary, wraplength=700, justify="left").pack(anchor="w", pady=4)
         if degraded:
             ctk.CTkLabel(self.result_frame, text="Some source data or required assets are missing. See the export log for details.", wraplength=700, justify="left").pack(anchor="w", pady=4)
-        if item_count is not None:
-            ctk.CTkLabel(self.result_frame, text=f"Items: {item_count}").pack(anchor="w", pady=4)
+        if results:
+            lines = []
+            if len(results) > 1:
+                lines.append(f"Boards saved: {len(results)}")
+                path = source_json.parent if output_format == RAW_JSON else path.parent.parent
+            if results[0].source_surface == "rest":
+                lines.append("REST only (less data)")
+            elif results[0].source_surface == "canonical":
+                if "miro_mcp" in results[0].completeness:
+                    lines.append(WITH_MCP)
+                    count = sum(item.completeness["miro_mcp"]["successful_calls"] for item in results)
+                    lines.append(f"Miro MCP reads saved: {count}")
+                else:
+                    lines.append("REST + Web SDK")
+            lines.extend((
+                f"Items: {sum(item.item_count for item in results)}",
+                f"Comment threads: {sum(item.comment_count for item in results)}",
+            ))
+            assets = [item.completeness.get("assets") or {} for item in results]
+            if all(isinstance(a, dict) and isinstance(a.get("files"), dict) for a in assets):
+                lines.append(f"Files with checksums: {sum(len(a['files']) for a in assets)}")
+            for key, label in (("image_previews", "Image previews substituted for originals"),
+                               ("optional_failed", "Unavailable optional embed previews")):
+                count = sum(item.asset_stats.get(key, 0) for item in results)
+                if count:
+                    lines.append(f"{label}: {count}")
+            for key, label in (("mcp_limitations", "Miro MCP limitations"),
+                               ("rest_unavailable", "Unavailable additional REST reads"),
+                               ("sdk_unavailable", "Unavailable additional Web SDK reads"),
+                               ("accessibility_truncated", "Boards with partial accessibility checks")):
+                count = sum(item.read_limits.get(key, 0) for item in results)
+                if count:
+                    lines.append(f"{label}: {count}")
+            ctk.CTkLabel(self.result_frame, text="\n".join(lines), justify="left").pack(anchor="w", pady=4)
+        if output_format == RAW_JSON:
+            ctk.CTkLabel(self.result_frame, text="Keep each JSON and its matching _files folder together.", wraplength=700, justify="left").pack(anchor="w", pady=4)
         ctk.CTkLabel(self.result_frame, text=str(path), wraplength=700, justify="left").pack(anchor="w", pady=4)
-        ctk.CTkButton(self.result_frame, text="Open folder", command=lambda: self.open_result(path.parent)).pack(anchor="w", pady=6)
-        if output_format != RAW_JSON:
+        folder = path if len(results) > 1 else path.parent
+        ctk.CTkButton(self.result_frame, text="Open folder", command=lambda: self.open_result(folder)).pack(anchor="w", pady=6)
+        if output_format != RAW_JSON and len(results) <= 1:
             ctk.CTkButton(self.result_frame, text="Open in Obsidian", variant="primary", command=lambda: webbrowser.open(obsidian_uri(path))).pack(anchor="w", pady=6)
-        if source_json:
+        if source_json and output_format == RAW_JSON and len(results) <= 1:
             ctk.CTkButton(self.result_frame, text="Prepare for Miro Canvas", command=lambda: self.prepare_canvas(source_json)).pack(anchor="w", pady=6)
         ctk.CTkLabel(self.result_frame, text="Work with this board in Obsidian using Miro Canvas: sticky notes, shapes and comments.", wraplength=700, justify="left").pack(anchor="w", pady=(14, 4))
         ctk.CTkButton(self.result_frame, text="Learn about Miro Canvas", command=lambda: webbrowser.open(MIRO_CANVAS_URL)).pack(anchor="w", pady=6)

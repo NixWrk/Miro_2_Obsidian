@@ -353,13 +353,15 @@ class WebBoardPipelineAuditTests(unittest.TestCase):
             )
 
             self.assertTrue(Path(record["canvas_path"]).is_file())
+            canvas = json.loads(Path(record["canvas_path"]).read_text(encoding="utf-8"))
+            self.assertEqual([node["id"] for node in canvas["nodes"]], ["text-1"])
 
         self.assertEqual(record["status"], "ok")
         self.assertTrue(record["source_validation"]["verified"])
         self.assertEqual(record["text_style_mode"], "obsidian")
         self.assertEqual(record["source"]["items"], 1)
         self.assertEqual(record["source"]["comments"], 0)
-        self.assertEqual(record["canvas"]["nodes"], 2)
+        self.assertEqual(record["canvas"]["nodes"], 1)
         self.assertEqual(record["missing_miro_items"]["total"], 1)
         self.assertEqual(record["missing_miro_items"]["actionable"], 0)
         self.assertEqual(

@@ -2,6 +2,8 @@
   const EXPORTER_VERSION = "20260727-complete-json";
   const CAPTURE_PROFILE = "maximum_board_v1";
   const output = document.getElementById("output");
+  const status = document.getElementById("export-status");
+  const originals = document.getElementById("include-originals");
   const createGeneratedProbeButton = document.getElementById("create-generated-probe");
   const exportBoardButton = document.getElementById("export-board");
   const exportSelectionButton = document.getElementById("export-selection");
@@ -419,12 +421,21 @@
     };
   }
 
+  function message(element, text) {
+    if (!element) return;
+    if (window.miro2obsidianUI) window.miro2obsidianUI.setMessage(element, text);
+    else element.textContent = text;
+  }
+
   function setPayload(payload) {
     lastPayload = payload;
     if (output.dataset) delete output.dataset.uiMessage;
     output.textContent = JSON.stringify(payload, null, 2);
     downloadButton.disabled = false;
     copyButton.disabled = false;
+    message(status, payload.export_scope !== "board" ? "Selection only. Export the whole board for a folder export."
+      : payload.completeness.capture_complete ? "Ready. Choose Download JSON to save the board data."
+      : "Incomplete data. Retry the whole board before continuing.");
   }
 
   function assertMiroReady() {
@@ -453,7 +464,27 @@
     }
     return toPlain(await miro.board.getInfo(), undefined, serializationIssues, "$.board");
   }
-  async function enrichBoardReads(items, plainItems, issues) {
+  // Keep the budget across consecutive exports in the same panel.
+  const budgets = [{ duration: 60000, limit: 90000 }, { duration: 3600000, limit: 900000 }];
+  async function reserveCredits(cost) {
+    for (const budget of budgets) {
+      if (!budget.calls) { budget.calls = []; budget.used = 0; }
+      while (budget.calls.length) {
+        const remaining = budget.calls[0].at + budget.duration - Date.now();
+        if (remaining <= 0) { budget.used -= budget.calls.shift().cost; continue; }
+        if (budget.used + cost <= budget.limit) break;
+        message(status, "Waiting for Miro to allow more requests. Keep this panel open.");
+        await new Promise(resolve => setTimeout(resolve, remaining + 50));
+        message(status, "Exporting...");
+      }
+    }
+    for (const budget of budgets) {
+      budget.calls.push({ at: Date.now(), cost });
+      budget.used += cost;
+    }
+  }
+
+  async function enrichBoardReads(items, plainItems, issues, fetchOriginals) {
     const evidence = { revision: "20261006-read-enrichment", outcomes: [], variants: [], app_data: null };
     const errors = [];
     async function read(owner, name, args, method, itemId) {
@@ -464,6 +495,7 @@
         return { available: false };
       }
       try {
+        await reserveCredits(name === "getConnectors" || name === "getChildren" ? 500 : 50);
         const value = await owner[name](...args);
         outcome.status = "captured";
         return { available: true, value, outcome };
@@ -520,12 +552,69 @@
         }
       }
     }
+    // Keep relation-only objects and the evidence for each edge. Existing
+    // board/experimental values win when a method returns the same object.
+    async function relation(owner, method, args, label, parentId, expectedId) {
+      const result = await read(owner, method, args, label, parentId);
+      if (!result.available) return;
+      const values = expectedId ? [result.value] : result.value;
+      if (!Array.isArray(values)) { errors.push(label + ":not_array"); return; }
+      const related = values.map((value, i) => toPlain(value, undefined, issues,
+        "$.read_enrichment." + label + "[" + i + "]"));
+      errors.push(...itemStructureErrors(related, label));
+      result.outcome.item_ids = related.map(value => String(value && value.id || ""));
+      result.outcome.record_count = related.length;
+      related.forEach((value, i) => {
+        if (!value || !value.id || !value.type) return;
+        const id = String(value.id);
+        if ((expectedId && id !== expectedId) || (method === "getConnectors" && value.type !== "connector")) {
+          errors.push(label + ":wrong_target"); return;
+        }
+        if (index.has(id)) {
+          const current = plainItems[index.get(id)];
+          if (current.type !== value.type && current.type !== "unsupported") {
+            errors.push(label + ":type_mismatch"); return;
+          }
+          if (JSON.stringify(value) !== JSON.stringify(current)) {
+            evidence.variants.push({ method: label, item_id: id, item: value });
+          }
+        } else {
+          index.set(id, plainItems.length);
+          plainItems.push(value);
+          items.push(values[i]);
+        }
+      });
+    }
+    if (fetchOriginals) evidence.image_originals = Object.create(null);
+    const checkedRefs = new Set();
     const metadataTypes = new Set(["card", "connector", "embed", "image", "preview", "shape", "sticky_note", "text"]);
     const layerTypes = new Set([...metadataTypes, "app_card", "mindmap_node"]);
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
       const plain = plainItems[i];
       if (!plain || !plain.id || !plain.type) continue;
+      if (plain.type === "frame" || plain.type === "mindmap_node") {
+        await relation(item, "getChildren", [], plain.type + ".getChildren", plain.id);
+      }
+      if (plain.type === "group") await relation(item, "getItems", [], "group.getItems", plain.id);
+      const connectors = Array.isArray(plain.connectorIds) ? plain.connectorIds : [];
+      if (connectors.some(id => !index.has(String(id)))) {
+        await relation(item, "getConnectors", [], "item.getConnectors", plain.id);
+      }
+      for (const ref of [plain.parentId, plain.groupId, plain.start && plain.start.item,
+                         plain.end && plain.end.item, ...connectors]) {
+        if (typeof ref !== "string" || !ref || index.has(ref) || checkedRefs.has(ref)) continue;
+        checkedRefs.add(ref);
+        await relation(miro.board, "getById", [ref], "miro.board.getById", plain.id, ref);
+      }
+      if (fetchOriginals && plain.type === "image") {
+        const image = await read(item, "getDataUrl", ["original"], "image.getDataUrl:original", plain.id);
+        if (image.available && typeof image.value === "string" && /^data:image\/[^;,]+;base64,.+/i.test(image.value)) {
+          evidence.image_originals[plain.id] = image.value;
+        } else {
+          errors.push("image_original_unavailable:" + plain.id);
+        }
+      }
       if (layerTypes.has(plain.type)) {
         const layer = await read(miro.board, "getLayerIndex", [item], "miro.board.getLayerIndex", plain.id);
         if (layer.available) {
@@ -552,7 +641,7 @@
     evidence.app_metadata_scope = "exporting_app_only";
     return evidence;
   }
-  async function exportBoard() {
+  async function exportBoard({ includeOriginals = Boolean(originals && originals.checked) } = {}) {
     assertMiroReady();
     const items = [...await miro.board.get()];
     const selection = await miro.board.getSelection();
@@ -563,7 +652,7 @@
       toPlain(item, undefined, itemSerializationIssues, `$.items[${index}]`)
     );
     const stableItemCount = items.length;
-    const readEnrichment = await enrichBoardReads(items, plainItems, itemSerializationIssues);
+    const readEnrichment = await enrichBoardReads(items, plainItems, itemSerializationIssues, includeOriginals);
     const plainSelection = selection.map((item, index) =>
       toPlain(item, undefined, selectionSerializationIssues, `$.selection[${index}]`)
     );
@@ -682,7 +771,7 @@
       selection_diagnostics: buildDiagnostics(selection),
       summary: summarize(plainItems),
     };
-    setPayload(payload);
+    return payload;
   }
   async function createGeneratedProbeItems() {
     assertMiroReady();
@@ -1125,13 +1214,16 @@
     if (!lastPayload) {
       return;
     }
-    const blob = new Blob([JSON.stringify(lastPayload, null, 2)], { type: "application/json" });
+    const blob = new Blob([output.textContent], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
     anchor.download = `miro-websdk-export-${lastPayload.export_scope}-${Date.now()}.json`;
     anchor.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    if (lastPayload.export_scope === "board" && lastPayload.completeness.capture_complete) {
+      message(status, "Check your downloads, then select the JSON in the desktop app.");
+    }
   }
 
   async function copyJson() {
@@ -1150,28 +1242,32 @@
     running = true;
     const captureButtons = [exportBoardButton, exportSelectionButton, createGeneratedProbeButton];
     captureButtons.forEach((button) => { button.disabled = true; });
-    if (window.miro2obsidianUI) window.miro2obsidianUI.setMessage(output, "Exporting...");
-    else output.textContent = "Exporting...";
+    if (originals) originals.disabled = true;
+    lastPayload = null;
+    output.textContent = "";
+    message(status, "Exporting...");
     downloadButton.disabled = true;
     copyButton.disabled = true;
     try {
       await action();
-      if (window.miro && miro.board && miro.board.notifications) {
-        await miro.board.notifications.showInfo(window.miro2obsidianUI ? window.miro2obsidianUI.text("Miro Web SDK export ready") : "Miro Web SDK export ready");
-      }
-    } catch (error) {
-      if (output.dataset) delete output.dataset.uiMessage;
-      output.textContent = String(error && error.stack ? error.stack : error);
+    } catch (_) {
+      lastPayload = null;
+      message(status, "Open this app inside Miro, check access to the board and retry.");
       downloadButton.disabled = true;
       copyButton.disabled = true;
     } finally {
       running = false;
+      if (originals) originals.disabled = false;
       captureButtons.forEach((button) => { button.disabled = false; });
     }
   }
 
+  // The background app and the manual panel share the complete, read-only collector.
+  window.Miro2ObsidianExporter = { exportBoard };
+  if (!exportBoardButton) return;
+
   createGeneratedProbeButton.addEventListener("click", () => run(createGeneratedProbeItems));
-  exportBoardButton.addEventListener("click", () => run(exportBoard));
+  exportBoardButton.addEventListener("click", () => run(async () => setPayload(await exportBoard())));
   exportSelectionButton.addEventListener("click", () => run(exportSelection));
   downloadButton.addEventListener("click", downloadJson);
   copyButton.addEventListener("click", copyJson);

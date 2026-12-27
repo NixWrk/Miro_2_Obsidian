@@ -54,15 +54,16 @@ class ConnectionSetup:
             ctk.CTkButton(fields, text="Paste", width=85, command=lambda target=entry: self.paste(target)).grid(row=row, column=2, pady=10)
         self.feedback = ctk.CTkLabel(self.page, text="", wraplength=740, justify="left", anchor="w")
         self.feedback.grid(row=3, column=0, sticky="we", padx=16, pady=8)
-        actions = ctk.CTkFrame(self.page, fg_color="transparent")
-        actions.grid(row=4, column=0, sticky="we", padx=16, pady=16)
+        # Keep navigation in view even with large system fonts.
+        self.actions = actions = ctk.CTkFrame(app)
+        actions.grid(row=1, column=1, sticky="we", padx=20, pady=(0, 20))
         actions.grid_columnconfigure(1, weight=1)
         self.close_button = ctk.CTkButton(actions, text="Return to source", command=self.close)
-        self.close_button.grid(row=0, column=0, padx=(0, 8))
+        self.close_button.grid(row=0, column=0, padx=(12, 8), pady=12)
         self.back = ctk.CTkButton(actions, text="Back", command=lambda: self.show(self.step - 1))
         self.back.grid(row=0, column=1, sticky="e", padx=8)
         self.next = ctk.CTkButton(actions, text="Continue", variant="primary", command=self.advance)
-        self.next.grid(row=0, column=2, padx=(8, 0))
+        self.next.grid(row=0, column=2, padx=(8, 12))
         self.show(0)
 
     def note(self, parent, text, row):
@@ -129,7 +130,6 @@ class ConnectionSetup:
             self.app.oauth_config = config
             self.app.token = None
             self.app._credential_saved_in_session = False
-            self.app._clear_saved_token()
         self.set_busy(True)
         self.feedback.configure(text="Waiting for Miro authorization. Finish it in your browser.")
         self.app._log("Miro app credentials ready for this session.")
@@ -157,6 +157,7 @@ class ConnectionSetup:
         self.client_secret.delete(0, "end")
         self.client_id.delete(0, "end")
         self.page.destroy()
+        self.actions.destroy()
         self.app._setup_view = None
         self.app.action_bar.grid()
         self.app.guided.show(1)

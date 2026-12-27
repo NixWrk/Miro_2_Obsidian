@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Miro Full Exporter · Экспорт в папку / Export to a folder</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#faf9f7;color:#23213c;font:17px/1.58 system-ui,"Segoe UI",sans-serif}
+header,main{max-width:1024px;margin:auto;padding:0 6%}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-block:22px;border-bottom:1px solid #dcd9d4}
+header strong{font-size:17px}nav{display:flex;gap:18px}
+a{color:#4439a0;text-underline-offset:.2em;text-decoration-thickness:1px}
+a:hover{color:#201767}a:focus-visible,summary:focus-visible{outline:3px solid #5140cb;outline-offset:5px}
+h1,h2{line-height:1.16;letter-spacing:-.03em;text-wrap:balance}
+h1{font-size:clamp(35px,5vw,56px);margin:52px 0 16px}
+h2{font-size:clamp(23px,3vw,31px);margin:0 0 20px}
+p,li{max-width:74ch}li+li{margin-top:10px}ol,ul{padding-inline-start:1.35em}
+section{padding:36px 0;border-top:1px solid #dcd9d4}section:first-of-type{margin-top:36px}
+section:last-child{padding-bottom:72px}
+aside{border-radius:8px;background:#fff7d9;padding:14px 20px;margin-block:22px}
+code{overflow-wrap:anywhere;white-space:normal;font-size:.94em}
+img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid #dad7e5}
+figure{margin:24px 0 0}figcaption{font-size:15px;color:#56516a;margin-top:8px}
+.panel{max-width:408px;margin-inline:auto}details{margin-top:18px}
+summary{cursor:pointer;color:#4439a0;font-weight:600}
+#en,body:has(#en:target) #ru{display:none}
+#en:target{display:block}
+body:has(#en:target) a[href="#en"],body:not(:has(#en:target)) a[href="#ru"]{font-weight:750;color:#23213c;text-decoration:none}
+@media print{header nav{display:none}figure,aside{break-inside:avoid}a{color:inherit}}
+</style>
+</head>
+<body>
+<header><strong>Miro Full Exporter</strong><nav aria-label="Язык / Language"><a href="#ru" lang="ru">Русский</a><a href="#en" lang="en">English</a></nav></header>
+<main id="ru" lang="ru">
+<h1>Сохраните доску Miro в папку</h1>
+<p>В папке останутся данные доски, доступные комментарии и вложения. Для этого достаточно программы Miro Full Exporter и доступа к доске. Obsidian можно подключить позже.</p>
+<aside><strong>Уже есть папка с выгрузкой?</strong> Откройте программу и нажмите «Проверить выгрузку». Выберите итоговый JSON из <code>_miro_sources</code>. Для переноса используйте «Перенести в Obsidian». Повторно входить в Miro не нужно.</aside>
+<section>
+<h2>1. Выберите режим экспорта</h2>
+<details><summary>Хочу попробовать только Miro MCP без настройки приложения REST</summary>
+<p>Если нужна отдельная проверка доски, запустите программу и нажмите «Продолжить». Выберите «Ссылка Miro», вставьте ссылку и в поле «Метод экспорта» выберите <strong>Только MCP (снимок)</strong>. Пропустите шаги 2–4. На шаге 5 выберите папку и нажмите «Экспортировать». Войдите в команду доски через окно Miro. Ключи и JSON вводить не нужно.</p>
+<figure><a href="guide/mcp-only.png"><img src="guide/mcp-only.png" alt="В режиме снимка MCP нужны ссылка на доску и папка." loading="lazy"></a><figcaption>Результат — файл с окончанием .miro-mcp.json и доступные материалы рядом. Переносите всю папку. Для Canvas выберите полный экспорт на шаге 3.</figcaption></figure>
+</details>
+<details><summary>Хочу сначала попробовать без аккаунта Miro</summary>
+<p>В распакованном архиве Windows есть учебная папка <code>docs\example</code>. Запустите <code>miro2obsidian-gui.exe</code>, выберите RU → «Проверить выгрузку» и откройте <code>Demo.json</code>. Ожидается сообщение «Выгрузка проверена». Скопируйте папку целиком и повторите проверку на копии. В примере четыре записи, одна ветка с двумя ответами и одна картинка. Все данные вымышлены.</p></details>
+<p>В Windows распакуйте весь ZIP в отдельную папку и запустите <code>miro2obsidian-gui.exe</code>. Выберите <strong>RU</strong> слева. Выберите «Автоматизация» для экспорта по ссылке или «Вручную» для работы с файлом. Нажмите <strong>Настроить приложение Miro</strong>. Если уже подключили его в этом окне, нажмите «Продолжить».</p>
+<figure><a href="guide/start.png"><img src="guide/start.png" alt="Стартовое окно с выбором режима и кнопками проверки. Нажмите на любой снимок для увеличения." loading="lazy"></a><figcaption>Стартовое окно с выбором режима и кнопками проверки. Нажмите на любой снимок для увеличения.</figcaption></figure>
+</section>
+<section>
+<h2>2. Подключите Miro</h2>
+<p>Для первой настройки нужны права на установку приложения в команде владельца доски. Если их нет, обратитесь к администратору этой команды. Вход по почте и подтверждение доступа выполняйте в одном браузере.</p>
+<ol>
+<li>В мастере нажмите <strong>Открыть Developer Hub</strong>. В разделе <a href="https://developers.miro.com/page/developer-hub#your-apps">Your apps</a> выберите <strong>Create new app</strong> или <strong>Create your first app</strong>. Если открылись настройки профиля, найдите Explore the Developer Hub → Get started.</li>
+<li>Укажите имя Miro Full Exporter и выберите Developer team. Для разовой выгрузки оставьте ограниченный срок доступа. Программа попросит подключиться заново, когда доступ истечёт. Если приложение уже готово, в мастере можно сразу перейти к шагу «Подключить».</li>
+</ol>
+<figure><a href="guide/create.png"><img src="guide/create.png" alt="Первый шаг мастера. Здесь можно скопировать название и перейти в Developer Hub." loading="lazy"></a><figcaption>Первый шаг мастера. Здесь можно скопировать название и перейти в Developer Hub.</figcaption></figure>
+<p>На шаге <strong>Настроить приложение</strong> нажимайте «Скопировать» рядом с каждым адресом и вставляйте его в соответствующее поле Miro.</p>
+<ul>
+<li>В поле App URL или SDK URI вставьте <code>http://localhost:8766/index.html</code>.</li>
+<li>В Redirect URI for OAuth 2.0 добавьте <code>http://localhost:8765/callback</code>. Если видите Use this URI for SDK authorization, включите эту настройку. <a href="https://developers.miro.com/docs/enable_api_authentication_from_sdk_authorization">Снимок этой настройки у Miro</a>.</li>
+<li>Выберите права <code>boards:read</code> и <code>team:read</code>. Сохраните изменения и установите приложение в команду, которой принадлежит доска. Она может отличаться от Developer team.</li>
+</ul>
+<figure><a href="guide/setup.png"><img src="guide/setup.png" alt="У двух адресов разные номера портов. Скопируйте каждый вместе с окончанием." loading="lazy"></a><figcaption>У двух адресов разные номера портов. Скопируйте каждый вместе с окончанием.</figcaption></figure>
+<p>В Miro найдите App Credentials. На шаге <strong>Подключить</strong> вставьте Client ID и Client secret в одноимённые поля, нажмите «Подключить» и подтвердите доступ в браузере. Вход и одноразовый код вводите только в Miro. Не отправляйте ключи в чат или по почте.</p>
+<figure><a href="guide/connect.png"><img src="guide/connect.png" alt="Поля подключения в программе. Токен вручную вводить не нужно." loading="lazy"></a><figcaption>Поля подключения в программе. Токен вручную вводить не нужно.</figcaption></figure>
+</section>
+<section>
+<h2>3. Выберите доску и способ экспорта</h2>
+<p>В «Аккаунт Miro» выберите доску по имени. Проверьте команду и название. Если удобнее, смените источник на «Ссылка Miro» и вставьте адрес доски из браузера.</p>
+<figure><a href="guide/account.png"><img src="guide/account.png" alt="До подключения список недоступен. После авторизации нажмите «Войти / обновить», если список пуст." loading="lazy"></a><figcaption>До подключения список недоступен. После авторизации нажмите «Войти / обновить», если список пуст.</figcaption></figure>
+<p><strong>Для наибольшего охвата</strong> оставьте REST + Web SDK. Первый способ читает данные с сервера Miro, второй добавляет объекты и поля из открытой доски.</p>
+<h3>Автоматически по ссылке</h3>
+<p>Выберите «Автоматически» справа от REST + Web SDK. Это стандартный вариант в режиме «Автоматизация». Нажмите «Продолжить» и перейдите к шагу 5. Сервер запустится сам, когда вы начнёте экспорт. Список ссылок обрабатывается по одной доске за раз.</p>
+<figure><a href="guide/auto.png"><img src="guide/auto.png" alt="В поле источника выбрана ссылка Miro. Справа от метода экспорта указано «Автоматически»." loading="lazy"></a><figcaption>Скачивать JSON не нужно. Программа запрашивает также оригиналы изображений.</figcaption></figure>
+<aside>После запуска оставьте программу и доску открытыми. Если браузер попросит, разрешите miro.com доступ к локальной сети для связи с программой. Войдите в Miro. Если за 20 секунд ничего не произошло, откройте на доске More apps → своё приложение. Если на доске уже открыта старая версия, обновите вкладку. Через 5 минут без ответа экспорт остановится. Проверьте подключение и повторите попытку или выберите «Из файла…».</aside>
+<h3>Добавить проверку через Miro MCP</h3>
+<p>Если хотите получить данные из трёх источников, выберите <strong>REST + Web SDK + MCP</strong>. Оставьте «Автоматически» и перейдите к шагу 5. Для MCP отдельно войдите в команду доски через браузер. На каждую доску программа сделает до 40 вызовов MCP. В папку могут попасть сведения о правах участников.</p>
+<figure><a href="guide/mcp.png"><img src="guide/mcp.png" alt="В выбранном методе вместе используются REST, Web SDK и MCP." loading="lazy"></a><figcaption>Ограничения MCP видны в результате. Комментарии, изображения и SVG сохраняются при наличии. Файлы .svg.txt содержат текст разметки.</figcaption></figure>
+<aside>Если Miro отклонила подключение (403), проверьте доступность сервиса и права команды. При ошибке 429 дождитесь обновления лимита. Для выгрузки без MCP выберите REST + Web SDK и повторите запуск.</aside>
+<h3>Вручную из файла</h3>
+<p>Выберите «Из файла…». Нажмите <strong>Запустить сервер Web SDK</strong> и оставьте окно открытым.</p>
+<p><strong>Для быстрого экспорта</strong> выберите «Только REST (меньше данных)» и перейдите к шагу 5. Так можно обработать и список ссылок. При этом часть объектов и их свойств может отсутствовать.</p>
+<figure><a href="guide/sdk.png"><img src="guide/sdk.png" alt="Сервер уже работает. После шага 4 нажмите «Выбрать» рядом с полем JSON." loading="lazy"></a><figcaption>Сервер уже работает. После шага 4 нажмите «Выбрать» рядом с полем JSON.</figcaption></figure>
+</section>
+<section>
+<h2>4. Только для режима «Из файла…»</h2>
+<ol>
+<li>На самой доске Miro откройте <strong>+ More apps</strong> или <strong>+ More tools</strong> слева. Выберите созданное приложение. В его панели можно переключиться на RU.</li>
+<li>Для дополнительного сохранения оригиналов отметьте флажок над кнопками. На большой доске это увеличит размер файла и расход памяти. Без флажка программа запросит изображения через REST.</li>
+<li>Нажмите <strong>Экспортировать доску</strong> (Export board), дождитесь сообщения о готовности и нажмите <strong>Скачать JSON</strong> (Download JSON). «Экспортировать выделение» сохраняет только выбранные объекты. Инструменты разработчика могут изменить доску, для экспорта они не нужны.</li>
+<li>Вернитесь в программу, нажмите <strong>Выбрать</strong> и укажите только что скачанный <code>miro-websdk-export-board-….json</code> из «Загрузок». Нажмите «Продолжить». Выгрузите ту же доску сразу, пока разница во времени между источниками меньше часа.</li>
+</ol>
+<figure class="panel"><a href="guide/panel-ru.png"><img src="guide/panel-ru.png" alt="Данные готовы к скачиванию. Здесь показана панель экспортёра на учебной доске." loading="lazy"></a><figcaption>Данные готовы к скачиванию. Здесь показана панель экспортёра на учебной доске.</figcaption></figure>
+<aside>Этот JSON из «Загрузок» нужен для следующего шага. Итоговый файл появится в папке экспорта вместе с вложениями.</aside>
+</section>
+<section>
+<h2>5. Сохраните и проверьте папку</h2>
+<p>Оставьте назначение <strong>Экспорт данных</strong> и выберите новую пустую папку. Так предыдущая выгрузка сохранится. Оставьте флажок стабильного REST выключенным, чтобы использовать также экспериментальные возможности Miro. Нажмите <strong>Экспортировать</strong> и дождитесь завершения.</p>
+<figure><a href="guide/folder.png"><img src="guide/folder.png" alt="Для экспорта подходит обычная папка. В примере это D:\Miro\Export." loading="lazy"></a><figcaption>Для экспорта подходит обычная папка. В примере это D:\Miro\Export.</figcaption></figure>
+<p>Проверьте число объектов, веток комментариев, файлов и предупреждения. Нажмите <strong>Открыть папку</strong>. Переносите целиком <code>_miro_sources</code>. Файл <code>Demo.json</code> и каталог <code>Demo_files</code> должны оставаться рядом. Без вложений папка файлов может быть пустой или отсутствовать.</p>
+<figure><a href="guide/result.png"><img src="guide/result.png" alt="Пример результата на тестовых данных. Имена, пути и числа у вас будут другими." loading="lazy"></a><figcaption>Пример результата на тестовых данных. Имена, пути и числа у вас будут другими.</figcaption></figure>
+<p>После копирования выберите на первом экране <strong>Проверить выгрузку</strong> и укажите перенесённый JSON. Проверка сверяет файлы с выгрузкой. Она не доказывает, что Miro отдал все скрытые объекты или закрытые обсуждения.</p>
+<p><strong>Для Obsidian по желанию</strong> нажмите «Подготовить для Miro Canvas», выберите папку внутри уже созданного хранилища и запустите преобразование. Для расширенного отображения нужен плагин Miro Canvas. Если хотите использовать стандартные возможности Obsidian, выберите «Обычный Canvas».</p>
+</section>
+<section>
+<h2>Если что-то пошло не так</h2>
+<details open><summary>Нет доски или приложения</summary><p>Проверьте профиль и команду владельца. В «Параметрах подключения» можно сменить команду. Если Miro показывает страницу блокировки, обратитесь к администратору или в поддержку Miro. Пока доступ закрыт, можно проверить или преобразовать ранее сохранённую папку.</p></details>
+<details><summary>Панель не открывается или файл не скачивается</summary><p>Оставьте программу открытой. Проверьте адрес с портом 8766, сообщение о запуске сервера и разрешения загрузок в браузере. Открывайте приложение внутри Miro. При нехватке памяти повторите без оригиналов. Если Miro сообщил о лимите запросов, оставьте панель открытой до продолжения.</p></details>
+<details><summary>Ошибки доступа, неполные данные или другая доска</summary><p>При 401 подключитесь заново. При 403 уточните права у владельца. При 429 дождитесь восстановления лимита. Если выбран файл другой доски, только выделение или старый JSON, заново выполните шаг 4. При ошибке проверки скопируйте исходную папку целиком и повторите проверку.</p></details>
+<details><summary>Хочу повторять экспорт автоматически</summary><p>Выберите «Автоматизация» и подключитесь в этом режиме. Программа может сохранить разрешение в хранилище системы до истечения доступа. Программа получит свежие данные через открытую доску. При истечении доступа подключитесь заново. Режим «Агент» требует отдельного настроенного агента с доступом к браузеру. Подтверждение входа остаётся за вами.</p></details>
+</section>
+</main>
+<main id="en" lang="en">
+<h1>Save a Miro board to a folder</h1>
+<p>Keep the available board data, comments and attachments together on your computer. You need Miro Full Exporter and access to your board. Obsidian is optional.</p>
+<aside><strong>Already have an export?</strong> Choose “Check a saved export” on the first screen and select the final JSON from <code>_miro_sources</code>. To convert it, choose “Use a saved export”. Both work offline.</aside>
+<section>
+<h2>1. Choose a workflow</h2>
+<details><summary>Try Miro MCP alone without setting up a REST app</summary>
+<p>For a separate check, start the program and click Continue. Select Miro URL, paste the link and choose <strong>MCP only (snapshot)</strong> under Export method. Skip steps 2–4. At step 5 choose a folder and export. Sign in to the board team through Miro. You do not need to enter any keys or download JSON.</p>
+<figure><a href="guide/mcp-only-en.png"><img src="guide/mcp-only-en.png" alt="A board link and a folder are needed for an MCP snapshot." loading="lazy"></a><figcaption>Keep the .miro-mcp.json file and its companion files together. For Canvas, choose the combined export in step 3.</figcaption></figure>
+</details>
+<details><summary>Try it first without signing in to Miro</summary>
+<p>In the extracted Windows ZIP, find <code>docs\example</code>. Open <code>miro2obsidian-gui.exe</code>, choose “Check a saved export” and select <code>Demo.json</code>. Look for “Export verified”. Copy the entire folder and verify the copy. This fictional example has four records, one thread with two replies and one image.</p></details>
+<p>On Windows extract the whole ZIP and open <code>miro2obsidian-gui.exe</code>. Choose EN on the left. Choose <strong>Code automation</strong> to export from a link or <strong>Manual</strong> to use a file. Click <strong>Set up Miro app</strong>. If you already connected in this window, click Continue.</p>
+<figure><a href="guide/start-en.png"><img src="guide/start-en.png" alt="Choose a workflow or check a saved export. Click any screenshot to enlarge it." loading="lazy"></a><figcaption>Choose a workflow or check a saved export. Click any screenshot to enlarge it.</figcaption></figure>
+</section>
+<section>
+<h2>2. Connect your Miro app</h2>
+<p>You need permission to install an app in the team that owns the board. Ask the team admin if needed. Use the same browser for email sign-in and authorization.</p>
+<ol>
+<li>Click <strong>Open Developer Hub</strong>. In <a href="https://developers.miro.com/page/developer-hub#your-apps">Your apps</a> choose <strong>Create new app</strong> or <strong>Create your first app</strong>. If Profile settings opens, look for Explore the Developer Hub → Get started.</li>
+<li>Name your app Miro Full Exporter and select a Developer team. Keep expiring access for a one-time export and reconnect when it expires. If you already configured your app, go straight to Connect in the wizard.</li>
+</ol>
+<figure><a href="guide/create-en.png"><img src="guide/create-en.png" alt="Open Developer Hub and copy the app name from the first step." loading="lazy"></a><figcaption>Open Developer Hub and copy the app name from the first step.</figcaption></figure>
+<p>In <strong>Configure app</strong>, use Copy next to each address and paste it into the matching field in Miro.</p>
+<ul>
+<li>Set App URL or SDK URI to <code>http://localhost:8766/index.html</code>.</li>
+<li>Add <code>http://localhost:8765/callback</code> under Redirect URI for OAuth 2.0. Enable Use this URI for SDK authorization if offered. See <a href="https://developers.miro.com/docs/enable_api_authentication_from_sdk_authorization">Miro's screenshot of this setting</a>.</li>
+<li>Select <code>boards:read</code> and <code>team:read</code>. Save, then install the app in the board's team. This can be different from the Developer team.</li>
+</ul>
+<figure><a href="guide/setup-en.png"><img src="guide/setup-en.png" alt="Copy the entire address including the port number and path." loading="lazy"></a><figcaption>Copy the entire address including the port number and path.</figcaption></figure>
+<p>Open App Credentials in Miro. On the <strong>Connect</strong> screen paste Client ID and Client secret into the matching fields. Choose Connect and approve access in the browser. Enter login details and one-time codes only in Miro. Keep credentials out of chats and email.</p>
+<figure><a href="guide/connect-en.png"><img src="guide/connect-en.png" alt="The desktop app obtains an access token after you approve access." loading="lazy"></a><figcaption>The desktop app obtains an access token after you approve access.</figcaption></figure>
+</section>
+<section>
+<h2>3. Choose your board and method</h2>
+<p>In Miro account, select your board by name and check the team. Alternatively, switch the source to Miro URL and paste the address from your browser.</p>
+<figure><a href="guide/account-en.png"><img src="guide/account-en.png" alt="If the list is empty after connection, choose Authenticate / refresh." loading="lazy"></a><figcaption>If the list is empty after connection, choose Authenticate / refresh.</figcaption></figure>
+<p><strong>For the most data</strong>, keep REST + Web SDK. REST reads data from Miro's server. The Web SDK can add objects and properties from the open board.</p>
+<h3>Automatically from a board link</h3>
+<p>Choose Automatically next to REST + Web SDK. Code automation selects it by default. Click Continue and skip to step 5. The local server starts when you export. A list of links opens one board at a time.</p>
+<figure><a href="guide/auto-en.png"><img src="guide/auto-en.png" alt="Miro URL with Automatically selected next to the export method." loading="lazy"></a><figcaption>No download is needed. The app also requests original images.</figcaption></figure>
+<aside>After starting the export, leave this window and the board open. If prompted, allow local network access for miro.com so it can reach this app. Sign in if needed. If nothing happens after 20 seconds, open More apps on the board and choose your app. Reload the tab if it still has an older version. After 5 minutes without a response, the export stops. Check your connection and retry or choose From file.</aside>
+<h3>Add a cross-check through Miro MCP</h3>
+<p>Choose <strong>REST + Web SDK + MCP</strong> to read all three sources. Keep Automatically and continue to step 5. Sign in separately to MCP in the browser for the board team. The app allows up to 40 MCP tool calls per board. Results may include access roles.</p>
+<figure><a href="guide/mcp-en.png"><img src="guide/mcp-en.png" alt="The export method includes REST, Web SDK and MCP." loading="lazy"></a><figcaption>Results show MCP limitations. Comments, images and SVG are included when available. Files ending in .svg.txt contain the markup as text.</figcaption></figure>
+<aside>If Miro denies access (403), check availability and team permissions. For a 429 error wait for the quota to reset. To continue without MCP, select REST + Web SDK and run the export again.</aside>
+<h3>Manually from a file</h3>
+<p>Choose From file. Click <strong>Start Web SDK server</strong> and keep this window open.</p>
+<p><strong>For a quicker export</strong>, select REST only (less data) and skip to step 5. This also works for lists of board links. Some objects or properties may be missing.</p>
+<figure><a href="guide/sdk-en.png"><img src="guide/sdk-en.png" alt="The server is running. After step 4, use Browse next to the JSON field." loading="lazy"></a><figcaption>The server is running. After step 4, use Browse next to the JSON field.</figcaption></figure>
+</section>
+<section>
+<h2>4. Only for From file</h2>
+<ol>
+<li>On the board's left toolbar choose <strong>+ More apps</strong> or <strong>+ More tools</strong>. Select the app you just installed.</li>
+<li>To include image originals, tick the box above the buttons. This increases file size and memory use on large boards. With the box clear, the desktop app requests images via REST.</li>
+<li>Click <strong>Export board</strong>. Wait for the ready message and click <strong>Download JSON</strong>. Export selection covers selected objects only. Leave Developer tools closed because they can modify the board.</li>
+<li>Return to the desktop window. Choose <strong>Browse</strong>, select the new <code>miro-websdk-export-board-….json</code> in Downloads and click Continue. Export the same board right away to keep sources less than an hour apart.</li>
+</ol>
+<figure class="panel"><a href="guide/panel-en.png"><img src="guide/panel-en.png" alt="Ready to download. This example uses a simulated board." loading="lazy"></a><figcaption>Ready to download. This example uses a simulated board.</figcaption></figure>
+<aside>The Downloads file is an input to the next step. The final JSON will be in your export folder beside its attachments.</aside>
+</section>
+<section>
+<h2>5. Save and check the folder</h2>
+<p>Keep <strong>Export data</strong> as the destination. Select a new empty folder to preserve previous runs. Leave the stable REST checkbox clear to include experimental reads. Click <strong>Run pipeline</strong> and wait until the export finishes.</p>
+<figure><a href="guide/folder-en.png"><img src="guide/folder-en.png" alt="Choose a regular folder such as D:\Miro\Export." loading="lazy"></a><figcaption>Choose a regular folder such as D:\Miro\Export.</figcaption></figure>
+<p>Review the object, comment thread and file counts and any warnings. Click <strong>Open folder</strong>. Move the entire <code>_miro_sources</code> folder. Keep <code>Demo.json</code> beside <code>Demo_files</code>. With no attachments the files folder can be empty or absent.</p>
+<figure><a href="guide/result-en.png"><img src="guide/result-en.png" alt="Example results from test data. Names, paths and counts will vary." loading="lazy"></a><figcaption>Example results from test data. Names, paths and counts will vary.</figcaption></figure>
+<p>After copying, use <strong>Check a saved export</strong> on the first screen and choose the copied JSON. This checks local integrity. Miro may still omit hidden objects or resolved threads.</p>
+<p><strong>Optional Obsidian conversion</strong> starts with “Prepare for Miro Canvas”. Select a folder inside an existing vault and run the conversion. Use the Miro Canvas plugin for enhanced rendering or choose Standard Canvas to use Obsidian's built-in viewer.</p>
+</section>
+<section>
+<h2>Troubleshooting</h2>
+<details open><summary>Missing board or app</summary><p>Check the profile and owning team. Use Connection options to change teams. If Miro displays a block page, contact your administrator or Miro support. Previous exports can still be checked and converted offline.</p></details>
+<details><summary>Panel or download unavailable</summary><p>Keep the desktop app open. Check the URL with port 8766, the server status and browser download permissions. Open the app inside Miro. If memory runs out, retry without original images. Leave the panel open during a rate limit pause.</p></details>
+<details><summary>Access errors, incomplete data or wrong board</summary><p>Reconnect after a 401. Check permissions with the board owner after a 403. Wait for the quota to recover after a 429. If your file is stale, a selection or from another board, repeat step 4. If verification fails, copy the full original folder again.</p></details>
+<details><summary>Repeating an export automatically</summary><p>Choose Code automation and connect in that mode. System storage can reuse access until it expires. The app reads fresh data from the open board. Reconnect when access expires. Agent mode requires a configured agent with browser access. You may still need to sign in or approve access.</p></details>
+</section>
+</main>
+</body>
+</html>

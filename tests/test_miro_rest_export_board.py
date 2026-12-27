@@ -336,6 +336,12 @@ class MiroRestExportBoardTests(unittest.TestCase):
             )
             return [{"id": "comment-1", "type": "comment"}]
 
+        def download_donor(items, *, output_path, **_kwargs):
+            if items is stable:
+                sidecar = output_path.with_name("board_files")
+                sidecar.mkdir()
+                (sidecar / "image-1.png").write_bytes(PNG_BYTES)
+
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "board.json"
             with (
@@ -347,11 +353,9 @@ class MiroRestExportBoardTests(unittest.TestCase):
                     "scripts.miro_rest_export_board.export_board_comments",
                     side_effect=complete_comments,
                 ),
-                patch("scripts.miro_rest_export_board.download_export_assets") as assets,
                 patch(
-                    "scripts.miro_rest_export_board.validate_export_assets",
-                    side_effect=[["image-1: missing local_name"], []],
-                ),
+                    "scripts.miro_rest_export_board.download_export_assets", side_effect=download_donor,
+                ) as assets,
             ):
                 payload, info = export_complete_board_source(
                     board_id="board-1",
@@ -708,6 +712,21 @@ class MiroRestExportBoardTests(unittest.TestCase):
             ):
                 with self.assertRaisesRegex(RuntimeError, "img-1"):
                     download_export_assets(items, output_path=output, token="token-1")
+
+    def test_extensionless_download_cannot_overwrite_another_png(self) -> None:
+        from scripts.miro_rest_export_board import _id_to_final_paths
+
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "rest_board_same.png").write_bytes(PNG_BYTES)
+            items = [
+                {"id": str(i), "type": "image", "data": {"title": name}}
+                for i, name in enumerate(("same", "other", "other.png", "SAME", "other (1).png"))
+            ]
+            paths = _id_to_final_paths(items, attachments_dir=folder, safe_board="board", is_image=True)
+            final = {p.with_suffix(".png").name.casefold() for p in paths.values()}
+            self.assertNotIn("rest_board_same.png", final)
+            self.assertEqual(len(final), len(items))
 
     def test_download_export_assets_does_not_overwrite_name_collision(self) -> None:
         items = [

@@ -223,8 +223,6 @@ def test_sdk_file_picker_only_follows_file_choice(tmp_path, monkeypatch):
     app = MiroPipelineApp()
     app.withdraw()
     try:
-        if "websdk_choice" not in app.__dict__:
-            pytest.skip("SDK choice is provided by the automation branch")
         for choice in app.websdk_choice._original_values:
             app.websdk_choice.set(choice)
             app.on_websdk_choice_changed(choice)
@@ -274,6 +272,53 @@ def test_websdk_instructions_are_inline_copyable_and_translated(tmp_path, monkey
         assert not app.guided.sdk.winfo_manager()
     finally:
         app.destroy()
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Native GUI requires a Windows display")
+def test_desktop_sdk_server_uses_local_assets_and_stops_with_window(tmp_path, monkeypatch):
+    from urllib.request import build_opener, ProxyHandler
+    from urllib.error import URLError
+
+    from Miro_2_Obsidian_GUI import MiroPipelineApp
+    from miro2obsidian import desktop_websdk_help
+    from miro2obsidian.websdk_server import running_websdk_server
+
+    monkeypatch.setenv("MIRO2OBSIDIAN_UI_SETTINGS", str(tmp_path / "ui.json"))
+    # Use a private ephemeral port even if the user's own demo is running.
+    from contextlib import contextmanager
+
+    addresses = []
+
+    @contextmanager
+    def local_server():
+        with running_websdk_server(port=0) as port:
+            addresses.append(f"http://127.0.0.1:{port}/")
+            yield port
+
+    monkeypatch.setattr(desktop_websdk_help, "running_websdk_server", local_server)
+    app = MiroPipelineApp()
+    app.withdraw()
+    opener = build_opener(ProxyHandler({}))
+    try:
+        controls = app.websdk_help
+        assert not addresses
+        app.ui.change("language", "ru")
+        controls.server_button.invoke()
+        assert controls.server_button.cget("text") == "Остановить сервер Web SDK"
+        for asset in ("index.html", "panel.html", "theme.css", "ui.js", "exporter.js"):
+            with opener.open(addresses[-1] + asset, timeout=2) as response:
+                assert response.read()
+                assert "no-store" in response.headers["Cache-Control"]
+        controls.server_button.invoke()
+        assert controls.server is None
+        with pytest.raises(URLError):
+            opener.open(addresses[-1], timeout=1)
+        controls.server_button.invoke()
+        assert len(addresses) == 2
+    finally:
+        app.destroy()
+    with pytest.raises(URLError):
+        opener.open(addresses[-1], timeout=1)
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Native GUI requires a Windows display")

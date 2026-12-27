@@ -54,8 +54,7 @@ jobs:
         shell: bash
         run: |
           name="miro2obsidian-${{ matrix.platform }}"
-          mkdir "$name"
-          cp README.md LICENSE "$name/"
+          python release/package_docs.py "$name" --platform "${{ matrix.platform }}"
           if [ "$RUNNER_OS" = "Windows" ]; then
             cp dist/miro2obsidian.exe dist/miro2obsidian-gui.exe "$name/"
             7z a "$name.zip" "$name" > /dev/null
@@ -91,8 +90,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          (cd artifacts && sha256sum *.zip *.tar.gz > SHA256SUMS.txt)
           gh release create "$GITHUB_REF_NAME" \
             --repo "$GITHUB_REPOSITORY" \
-            --title "$GITHUB_REF_NAME" \
-            --generate-notes \
+            --verify-tag \
+            --title "Miro Full Exporter $GITHUB_REF_NAME" \
+            --notes-from-tag \
             artifacts/*

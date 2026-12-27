@@ -14,7 +14,7 @@ import tempfile
 from copy import deepcopy
 from html import escape as _html_escape, unescape as _html_unescape
 from pathlib import Path, PurePosixPath, PureWindowsPath
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any, Callable, Dict, Iterable, List, Optional
 from urllib.parse import parse_qs, unquote, urlparse
 
 from Json_2_Canvas.canvas_layout import center_nodes
@@ -194,6 +194,13 @@ def has_recoverable_item_content(item: Dict[str, Any]) -> bool:
     return False
 
 
+def _wrapped_details_html(details: str) -> str:
+    return (
+        '<pre style="white-space:pre-wrap; overflow-wrap:anywhere;">'
+        f"{_html_escape(details, quote=False)}</pre>"
+    )
+
+
 def _recoverable_item_details_html(item: Dict[str, Any]) -> str:
     payload: Dict[str, Any] = {}
     for key in (
@@ -215,7 +222,7 @@ def _recoverable_item_details_html(item: Dict[str, Any]) -> str:
     if links:
         payload["links"] = links
     encoded = json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True)
-    return f"<pre>{_html_escape(encoded, quote=False)}</pre>" if payload else ""
+    return _wrapped_details_html(encoded) if payload else ""
 
 
 # Цвета стикеров Miro
@@ -1461,7 +1468,6 @@ def _required_source_asset_issues(miro_root: Any, files_folder: str) -> List[str
             local_name
             or item_type in {"image", "document"}
             or (item_type == "doc_format" and str(data.get("html") or "").strip())
-            or (item_type == "embed" and str(data.get("previewUrl") or "").strip())
         )
         if not required:
             continue
@@ -1480,7 +1486,9 @@ def _required_source_asset_issues(miro_root: Any, files_folder: str) -> List[str
     return issues
 
 
-def source_completeness_issues(miro_root: Any) -> List[str]:
+def source_completeness_issues(
+    miro_root: Any, *, include_coverage_limits: bool = True
+) -> List[str]:
     """Return declared source-envelope completeness violations and known coverage limits."""
     if not isinstance(miro_root, dict) or "completeness" not in miro_root:
         return []
@@ -1496,7 +1504,7 @@ def source_completeness_issues(miro_root: Any) -> List[str]:
         and completeness.get("capture_complete") is not True
     ):
         issues.append("completeness.capture_complete is not true")
-    if completeness.get("board_complete") is False:
+    if include_coverage_limits and completeness.get("board_complete") is False:
         issues.append("completeness.board_complete is false")
     for key in ("items", "comments", "assets"):
         if key not in completeness:
@@ -1996,12 +2004,12 @@ def _estimate_short_label_single_line_width(html_or_text: str, font_px: int) -> 
     plain = re.sub(r"\s+", " ", plain).strip()
     if not plain:
         return SHORT_LABEL_SINGLE_LINE_PADDING
-    return int(
-        round(
-            len(plain) * font_px * SHORT_LABEL_SINGLE_LINE_AVG_CHAR_WIDTH
-            + SHORT_LABEL_SINGLE_LINE_PADDING
-        )
-    )
+    # Capital runs in bold headings are wider than sentence case. A single
+    # initial capital is already accounted for by the normal label padding.
+    width_em = len(plain) * SHORT_LABEL_SINGLE_LINE_AVG_CHAR_WIDTH
+    if re.search(r"<(?:strong|b)\b", html_or_text, re.I):
+        width_em += 0.2 * sum(a.isupper() and b.isupper() for a, b in zip(plain, plain[1:]))
+    return round(width_em * font_px + SHORT_LABEL_SINGLE_LINE_PADDING)
 
 
 def _link_card_16x9_size(width_px: float) -> tuple[float, int]:
@@ -2739,7 +2747,13 @@ def _resolve_text_text_horizontal_edge_overlaps(
                     continue
 
                 min_w = min(left_w, right_w)
-                if min_w <= 0 or overlap_w > min_w * max_horizontal_overlap_ratio:
+                # Expanded preformatted details can collide even when the
+                # original cells did not. Cover the gap below the threshold
+                # for vertical stacking without shifting ordinary text.
+                limit = max_horizontal_overlap_ratio
+                if "<pre" in left_node["text"] and "<pre" in right_node["text"]:
+                    limit = max(limit, TEXT_TEXT_VERTICAL_OVERLAP_MIN_RATIO)
+                if min_w <= 0 or overlap_w > min_w * limit:
                     continue
 
                 candidates = [
@@ -4304,6 +4318,9 @@ def _format_comment_html(item: Dict[str, Any]) -> str:
     messages: List[Any] = []
     for key in ("messages", "replies"):
         value = item.get(key)
+        if isinstance(value, dict):
+            # The REST probe preserves the page envelope after fetching continuations.
+            value = value.get("data")
         if isinstance(value, list):
             messages.extend(value)
 
@@ -5713,6 +5730,7 @@ def _convert_miro_to_canvas_impl(
     text_style_mode: str = "miro",
     attachment_dir: str | None = None,
     _created_attachment_paths: List[Path] | None = None,
+    publish_canvas: Callable[[Path, dict[str, Any]], None] | None = None,
 ) -> str:
     """
     Основной конвейер конвертации Miro JSON → Obsidian Canvas.
@@ -5723,9 +5741,11 @@ def _convert_miro_to_canvas_impl(
     canvas_path = os.path.join(target_dir, base_name + ".canvas")
 
     src_files_folder = os.path.join(os.path.dirname(json_path), base_name + "_files")
-    with open(json_path, "r", encoding="utf-8") as f:
+    with open(json_path, "r", encoding="utf-8-sig") as f:
         miro_root = json.load(f, parse_constant=_reject_nonfinite_json_constant)
-    source_issues = source_completeness_issues(miro_root)
+    # Unsupported Miro internals limit coverage even on a successful capture.
+    # Keep that evidence in miroSource and the audit, without a failure annotation.
+    source_issues = source_completeness_issues(miro_root, include_coverage_limits=False)
     source_metadata = _source_canvas_metadata(miro_root)
     if _source_declares_complete_assets(miro_root):
         asset_issues = _required_source_asset_issues(miro_root, src_files_folder)
@@ -6229,7 +6249,7 @@ def _convert_miro_to_canvas_impl(
         )
         html = (
             "<p><strong>[Miro source incomplete]</strong></p>"
-            f"<pre>{_html_escape(details, quote=False)}</pre>"
+            f"{_wrapped_details_html(details)}"
             "<p>Some source layers were not fully exported; this Canvas is degraded.</p>"
         )
         height = max(
@@ -6288,7 +6308,7 @@ def _convert_miro_to_canvas_impl(
         }
 
     _mkdir_with_tracking(Path(target_dir), _created_attachment_paths)
-    write_json_atomic(Path(canvas_path), canvas_obj)
+    (publish_canvas or write_json_atomic)(Path(canvas_path), canvas_obj)
 
     cleanup_sources(
         json_file=json_path,
@@ -6343,6 +6363,8 @@ def convert_miro_to_canvas(
     grow_text_nodes: bool = False,
     text_style_mode: str = "miro",
     attachment_dir: str | None = None,
+    *,
+    publish_canvas: Callable[[Path, dict[str, Any]], None] | None = None,
 ) -> str:
     """Validate boundaries, then run one transactional Miro JSON to Canvas conversion."""
     source = Path(json_path)
@@ -6384,6 +6406,16 @@ def convert_miro_to_canvas(
         str(target),
         str(attachment_root) if attachment_root else None,
     )
+    if source.is_relative_to(final_attachments.resolve(strict=False)):
+        raise ValueError("Attachment destination cannot contain the source JSON.")
+    if target.is_relative_to(source_sidecar.resolve(strict=False)):
+        raise ValueError("Canvas target cannot be inside the source sidecar.")
+    if (
+        source_sidecar.resolve(strict=False) != final_attachments.resolve(strict=False)
+        and final_attachments.is_dir()
+        and (final_attachments.parent / f"{final_attachments.name.removesuffix('_files')}.json").is_file()
+    ):
+        raise ValueError("Canvas attachments belong to another export. Choose a different Canvas folder.")
     if delete_src_files and source_sidecar.resolve(
         strict=False
     ) == final_attachments.resolve(strict=False):
@@ -6434,6 +6466,7 @@ def convert_miro_to_canvas(
             text_style_mode=text_style_value,
             attachment_dir=str(attachment_root) if attachment_root else None,
             _created_attachment_paths=created_paths,
+            publish_canvas=publish_canvas,
         )
     except Exception as exc:
         _rollback_created_paths(created_paths)

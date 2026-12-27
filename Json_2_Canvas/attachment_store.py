@@ -8,12 +8,8 @@ node that still points inside this conversion's own sidecar folder, and
 folds it into one shared store, keyed by content, so identical bytes are
 kept once no matter how many boards or nodes point at them.
 
-Ordering keeps a crash from ever half-applying: a file is copied into the
-store before the board is rewritten to point at it, the board is written
-before the manifest records the new copy, and the sidecar is only cleaned up
-once both are safely on disk. If anything goes wrong before the board is
-written, whatever this run added to the store is removed again and the
-board and sidecar are left exactly as Converter.py left them.
+Copies and their lookup manifest are prepared before the final Canvas
+replacement. The converter keeps the previous sidecar until this completes.
 """
 
 from __future__ import annotations
@@ -26,6 +22,7 @@ from typing import Any, Callable
 from Json_2_Canvas.Converter import (
     _copy_file_atomic,
     _is_link_or_reparse,
+    _require_no_reparse_components,
     _require_regular_file,
     relpath_from_vault,
 )
@@ -158,11 +155,10 @@ def _rollback_store_additions(
         pass
 
 
-def _cleanup_sidecar(nodes: list[Any], vault_root: Path, sidecar_dir: Path) -> int:
-    """Remove sidecar files no node still points at, then drop the sidecar
-    folder itself once it is empty. A document kept for its own sake (an
-    .html export beside its images) stays referenced, so it and its
-    directory survive."""
+def _cleanup_sidecar(
+    nodes: list[Any], vault_root: Path, sidecar_dir: Path, shared_files: set[Path]
+) -> int:
+    """Only retire copies whose references we actually moved to the store."""
     if not sidecar_dir.is_dir():
         return 0
 
@@ -175,22 +171,16 @@ def _cleanup_sidecar(nodes: list[Any], vault_root: Path, sidecar_dir: Path) -> i
             still_referenced.add(absolute)
 
     removed = 0
-    # Deepest entries first, so a file is gone before its parent directory's
-    # rmdir is attempted.
-    for path in sorted(sidecar_dir.rglob("*"), key=lambda p: len(p.parts), reverse=True):
+    for path in shared_files - still_referenced:
         if _is_link_or_reparse(path):
-            continue
-        if path.is_dir():
-            try:
-                path.rmdir()
-            except OSError:
-                pass  # still holds a referenced file or sub-directory
-            continue
-        if path in still_referenced:
             continue
         try:
             path.unlink()
             removed += 1
+            parent = path.parent
+            while parent != sidecar_dir:
+                parent.rmdir()
+                parent = parent.parent
         except OSError:
             pass
 
@@ -207,6 +197,8 @@ def share_board_attachments(
     store_dir: str | Path,
     *,
     sidecar_dir: str | Path,
+    preserve_sidecar: bool = False,
+    board_to_publish: dict[str, Any] | None = None,
     logger: Callable[[str], None] | None = None,
 ) -> dict[str, int]:
     """Fold this board's freshly-copied sidecar files into the shared store.
@@ -225,21 +217,31 @@ def share_board_attachments(
     canvas_path = Path(canvas_path)
     vault_root = Path(vault_root).resolve()
     store_dir = Path(store_dir)
+    manifest_path = _manifest_path(vault_root)
+    for path in (store_dir, manifest_path, Path(sidecar_dir), canvas_path):
+        _require_no_reparse_components(path, label="Attachment sharing path")
+        if not _inside(path.resolve(), vault_root):
+            raise ValueError(f"Attachment sharing path must stay inside the vault: {path}")
     sidecar_dir = Path(sidecar_dir).resolve(strict=False)
-    _require_regular_file(canvas_path, label="Board")
-
-    board = load_json(canvas_path)
+    if board_to_publish is None:
+        _require_regular_file(canvas_path, label="Board")
+        board = load_json(canvas_path)
+    else:
+        board = board_to_publish
     nodes = board.get("nodes") if isinstance(board, dict) else None
     stats = AttachmentShareStats()
     if not isinstance(nodes, list):
         return stats.as_dict()
 
     manifest_files = _load_manifest_files(vault_root)
+    previous_files = manifest_files.copy()
+    had_manifest = manifest_path.is_file()
     manifest_changed = False
     digests_seen_this_run: set[str] = set()
     created_store_paths: list[Path] = []
     store_dir_preexisted = store_dir.is_dir()
     rewrites: dict[int, str] = {}
+    shared_files: set[Path] = set()
 
     try:
         for index, node in enumerate(nodes):
@@ -311,29 +313,38 @@ def share_board_attachments(
             new_relative = relpath_from_vault(str(shared_path), str(vault_root))
             if new_relative != node_file:
                 rewrites[index] = new_relative
+                shared_files.add(absolute)
     except Exception:
         _rollback_store_additions(created_store_paths, store_dir, store_dir_preexisted)
         raise
 
-    if rewrites:
-        for index, new_relative in rewrites.items():
-            nodes[index]["file"] = new_relative
-        try:
+    for index, new_relative in rewrites.items():
+        nodes[index]["file"] = new_relative
+    manifest_written = False
+    try:
+        if manifest_changed:
+            manifest_path.parent.mkdir(parents=True, exist_ok=True)
+            write_json_atomic(
+                manifest_path, {"version": MANIFEST_VERSION, "files": manifest_files}
+            )
+            manifest_written = True
+        if rewrites or board_to_publish is not None:
             write_json_atomic(canvas_path, board)
-        except Exception:
-            _rollback_store_additions(created_store_paths, store_dir, store_dir_preexisted)
-            raise
+    except Exception:
+        if manifest_written:
+            if had_manifest:
+                write_json_atomic(manifest_path, {"version": MANIFEST_VERSION, "files": previous_files})
+            else:
+                manifest_path.unlink(missing_ok=True)
+        _rollback_store_additions(created_store_paths, store_dir, store_dir_preexisted)
+        raise
+    if rewrites:
         log(f"Rewrote {len(rewrites)} attachment reference(s) to the shared store.")
 
-    if manifest_changed:
-        manifest_path = _manifest_path(vault_root)
-        manifest_path.parent.mkdir(parents=True, exist_ok=True)
-        write_json_atomic(
-            manifest_path, {"version": MANIFEST_VERSION, "files": manifest_files}
-        )
-
-    if stats.considered:
-        stats.sidecar_files_removed = _cleanup_sidecar(nodes, vault_root, sidecar_dir)
+    # A local HTML document can reference any sibling, including an image
+    # that also appears as a separate Canvas node.
+    if shared_files and not preserve_sidecar and not stats.skipped_documents:
+        stats.sidecar_files_removed = _cleanup_sidecar(nodes, vault_root, sidecar_dir, shared_files)
 
     log(
         "Attachment sharing: "

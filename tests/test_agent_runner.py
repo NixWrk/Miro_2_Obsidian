@@ -196,7 +196,8 @@ class AgentRunnerTests(unittest.TestCase):
                 "target.mkdir()\n"
                 "source = target / 'board.json'\n"
                 "canvas = target / 'board.canvas'\n"
-                "source.write_text(json.dumps({'source_surface':'canonical'}), encoding='utf-8')\n"
+                "source.write_text(json.dumps({'source_surface':'canonical', 'items':[], "
+                "'source_metadata':{'rest':{},'web_sdk':{}}, 'completeness':{'assets':{}}}), encoding='utf-8')\n"
                 "canvas.write_text(json.dumps({'nodes':[],'edges':[]}), encoding='utf-8')\n"
                 "print(json.dumps({'status':'complete','artifact_path':str(canvas),'source_json':str(source)}))\n",
                 encoding="utf-8",
@@ -281,7 +282,10 @@ class AgentRunnerTests(unittest.TestCase):
             canvas = target / "board.canvas"
             canvas.write_text(json.dumps({"nodes": [], "edges": []}), encoding="utf-8")
             source = target / "board.json"
-            source.write_text(json.dumps({"source_surface": "canonical"}), encoding="utf-8")
+            source.write_text(json.dumps({
+                "source_surface": "canonical", "items": [],
+                "source_metadata": {"rest": {}, "web_sdk": {}}, "completeness": {"assets": {}},
+            }), encoding="utf-8")
 
             def fake_run(command, **kwargs):
                 self.assertEqual(command[0:2], ["codex", "exec"])

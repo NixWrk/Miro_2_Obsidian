@@ -33,21 +33,37 @@ def allocate_unique_batch_names(base_paths: list[Path]) -> list[Path]:
     - сначала проверяем существование на диске;
     - затем учитываем дубликаты внутри этого же запуска.
     """
-    used = set()  # уже выданные в этой партии
+    # Extensionless names get their suffix from the HTTP response, after
+    # parallel downloads start. Reserve the entire stem until then. Include
+    # existing files and compare case-insensitively for portable exports.
+    used = set()
+    stems = set()
+    unknown_extensions = set()
+    for folder in {p.parent for p in base_paths}:
+        if folder.is_dir():
+            for existing in folder.iterdir():
+                used.add(str(existing).casefold())
+                stems.add(str(existing.with_suffix("")).casefold())
     result = []
+    next_index = {}
 
     for p in base_paths:
         parent, stem, ext = p.parent, p.stem, p.suffix
-        cand = p
-
-        # если файл уже есть на диске или имя уже отдали ранее — подбираем индекс
-        idx = 1
-        while cand.exists() or cand in used:
-            suffix = f" ({idx})"
-            cand = parent / f"{stem}{suffix}{ext}"
+        key = str(p).casefold()
+        idx = next_index.get(key, 0)
+        while True:
+            cand = p if idx == 0 else parent / f"{stem} ({idx}){ext}"
+            name_key = str(cand).casefold()
+            stem_key = str(cand.with_suffix("")).casefold()
             idx += 1
-
-        used.add(cand)
+            if name_key in used or stem_key in unknown_extensions or (not ext and stem_key in stems):
+                continue
+            break
+        next_index[key] = idx
+        used.add(name_key)
+        stems.add(stem_key)
+        if not ext:
+            unknown_extensions.add(stem_key)
         result.append(cand)
 
     return result
@@ -94,7 +110,7 @@ _WINDOWS_RESERVED_NAMES = {
 
 def safe_filename(name: str) -> str:
     """Return a filename that is portable to Windows and safe for local output."""
-    name = re.sub(r'[\\/*?:"<>|]', "_", str(name or "file")).rstrip(" .")
+    name = re.sub(r'[\x00-\x1f\\/*?:"<>|]', "_", str(name or "file")).rstrip(" .")
     if not name:
         name = "file"
     if name.split(".", 1)[0].upper() in _WINDOWS_RESERVED_NAMES:
@@ -169,4 +185,4 @@ def compute_target_filename(
                 ext = Path(url.split("?")[0]).suffix
 
     base = safe_filename(base)
-    return f"{safe_team}_{safe_board}_{base}{ext}" if rename_files else f"{base}{ext}"
+    return safe_filename(f"{safe_team}_{safe_board}_{base}{ext}" if rename_files else f"{base}{ext}")

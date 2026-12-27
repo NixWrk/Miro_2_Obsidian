@@ -47,6 +47,9 @@ class BrowserBridgeTests(unittest.TestCase):
         from playwright.sync_api import sync_playwright
 
         with sync_playwright() as playwright:
+            # Reading executable_path alone is synchronous. Complete a driver
+            # round trip before closing so initialization is no longer pending.
+            playwright.request.new_context().dispose()
             if not Path(playwright.chromium.executable_path).is_file():
                 self.skipTest("Playwright Chromium is not installed")
         child = (

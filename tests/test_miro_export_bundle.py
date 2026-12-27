@@ -14,6 +14,47 @@ from scripts.miro_export_bundle import (
 )
 
 
+def test_incomplete_rollback_keeps_the_previous_generation_for_recovery(tmp_path):
+    output = tmp_path / "board.json"
+    output.write_text("original", encoding="utf-8")
+    sidecar_path(output).mkdir()
+    (sidecar_path(output) / "old.bin").write_bytes(b"old")
+    staged = tmp_path / "stage" / output.name
+    staged.parent.mkdir()
+    staged.write_text("new", encoding="utf-8")
+    rename = Path.rename
+
+    def interrupt_restore(path, destination):
+        if destination == sidecar_path(output):
+            raise PermissionError("locked during restore")
+        return rename(path, destination)
+
+    with (
+        patch.object(Path, "rename", autospec=True, side_effect=interrupt_restore),
+        patch.object(Path, "replace", side_effect=OSError("could not publish")),
+        pytest.raises(OSError, match="backup") as error,
+    ):
+        publish_staged_bundle(staged, output)
+    backup, = tmp_path.glob(".board-backup-*")
+    assert str(backup) in str(error.value)
+    assert (backup / output.name).read_text(encoding="utf-8") == "original"
+    assert (backup / "board_files" / "old.bin").read_bytes() == b"old"
+
+
+def test_unpaired_folder_is_not_disposable_export_data(tmp_path):
+    output = tmp_path / "board.json"
+    sidecar_path(output).mkdir()
+    existing = sidecar_path(output) / "notes.md"
+    existing.write_text("unrelated", encoding="utf-8")
+    staged = tmp_path / "staging" / "board.json"
+    staged.parent.mkdir()
+    staged.write_text("new", encoding="utf-8")
+    with pytest.raises(ValueError, match="no matching JSON"):
+        publish_staged_bundle(staged, output)
+    assert existing.read_text(encoding="utf-8") == "unrelated"
+    assert not output.exists()
+
+
 def test_publish_rollback_restores_previous_bundle() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)

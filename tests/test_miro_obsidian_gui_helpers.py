@@ -88,6 +88,7 @@ class MiroObsidianGuiHelperTests(unittest.TestCase):
         second = board_output_name("Промдизайн", "uXjBeta=")
 
         self.assertNotEqual(first, second)
+        self.assertTrue(first.startswith("Промдизайн_"))
         self.assertTrue(first.endswith("uXjAlpha="))
         self.assertTrue(second.endswith("uXjBeta="))
 
@@ -261,6 +262,24 @@ class MiroObsidianGuiHelperTests(unittest.TestCase):
                 self.assertEqual(MiroPipelineApp._authorize_token(app), "stored-token")
         load.assert_called_once_with()
         authorize.assert_not_called()
+
+    def test_explicit_reconnection_does_not_reuse_or_destroy_the_saved_connection_on_cancel(self):
+        app = object.__new__(MiroPipelineApp)
+        app.token = None
+        app.oauth_config = object()
+        app.token_lock = threading.Lock()
+        app.active_workflow_mode = "Code automation"
+        app._log = lambda _message: None
+        with (
+            patch("Miro_2_Obsidian_GUI.load_access_token", side_effect=AssertionError("old connection")),
+            patch("Miro_2_Obsidian_GUI.authorize_gui_token", side_effect=RuntimeError("cancelled")),
+            patch("Miro_2_Obsidian_GUI.save_access_token") as save,
+            patch.object(MiroPipelineApp, "_clear_saved_token") as clear,
+        ):
+            with self.assertRaisesRegex(RuntimeError, "cancelled"):
+                app._authorize_token()
+            save.assert_not_called()
+            clear.assert_not_called()
 
     def test_code_mode_saves_new_token_once(self) -> None:
         app = object.__new__(MiroPipelineApp)

@@ -1,0 +1,42 @@
+Miro Full Exporter
+
+Первый запуск в Windows
+
+1. Распакуйте весь архив в новую папку.
+2. Откройте miro2obsidian-gui.exe и выберите RU слева.
+3. Нажмите «Инструкция со снимками экрана». Её также можно открыть
+   двойным щелчком по docs\start.html.
+
+Для пробы без аккаунта выберите «Проверить выгрузку» и укажите
+docs\example\Demo.json. Данные в этом примере вымышлены.
+
+Для своей доски выберите «Автоматизация» и «Настроить приложение Miro».
+Вставьте ссылку, оставьте REST + Web SDK и «Автоматически».
+Если браузер спросит, разрешите miro.com доступ к локальной сети.
+Для ручной загрузки JSON выберите «Из файла…».
+Для сверки добавьте MCP в «Метод экспорта». Войдите в команду доски.
+Для отдельного снимка без приложения REST нажмите «Продолжить»,
+выберите «Ссылка Miro» и «Только MCP (снимок)».
+Выберите «Экспорт данных», чтобы сохранить всё в обычную папку.
+Переносите всю подпапку _miro_sources вместе с вложениями.
+Obsidian нужен только при желании создать Canvas.
+
+First run on Windows
+
+1. Extract the entire archive into a new folder.
+2. Open miro2obsidian-gui.exe and choose EN on the left.
+3. Click “Illustrated guide” or open docs\start.html and click English.
+
+To try it offline, choose “Check a saved export” and open
+docs\example\Demo.json. The example uses fictional data.
+
+For your own board, choose “Code automation” and “Set up Miro app”.
+Paste the board link. Keep REST + Web SDK and “Automatically”.
+If prompted, allow local network access for miro.com in your browser.
+To supply a downloaded JSON manually, choose “From file…”.
+For a cross-check, choose REST + Web SDK + MCP and sign in to the board team.
+For a separate snapshot without a REST app, click Continue, choose Miro URL
+and select “MCP only (snapshot)”.
+Select “Export data” to save to a regular folder.
+Move the entire _miro_sources folder including its attachments.
+Obsidian is optional.

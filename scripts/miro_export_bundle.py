@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import os
 import shutil
 import stat
@@ -11,6 +12,13 @@ from typing import Any, Iterator
 
 def sidecar_path(json_path: Path) -> Path:
     return json_path.with_name(f"{json_path.stem}_files")
+
+
+def protect_input_file(input_path: Path, output_json: Path, *, label: str) -> None:
+    """Publication replaces both the JSON and its entire sidecar."""
+    source = input_path.resolve()
+    if source == output_json.resolve() or source.is_relative_to(sidecar_path(output_json).resolve()):
+        raise ValueError(f"{label} would be overwritten by the output bundle. Choose a different JSON path.")
 
 
 def _is_link_or_reparse(path: Path) -> bool:
@@ -72,6 +80,22 @@ def staged_export_path(output_json: Path) -> Iterator[Path]:
         yield Path(temporary) / output_json.name
 
 
+@contextmanager
+def _publication_backup(output: Path) -> Iterator[Path]:
+    # TemporaryDirectory would also delete the last good copy if a locked
+    # path prevented rollback. A failed restore needs a persistent location.
+    backup = Path(tempfile.mkdtemp(prefix=f".{output.stem}-backup-", dir=output.parent))
+    try:
+        yield backup
+    except BaseException as exc:
+        if any(backup.iterdir()):
+            raise OSError(f"Could not restore previous output. Recovery backup: {backup}") from exc
+        backup.rmdir()
+        raise
+    else:
+        shutil.rmtree(backup)
+
+
 def publish_staged_bundle(staged_json: Path, output_json: Path) -> None:
     """Publish a staged JSON and its optional sidecar, restoring the old bundle on failure."""
     _assert_regular_file(staged_json, label="Staged export JSON")
@@ -85,12 +109,10 @@ def publish_staged_bundle(staged_json: Path, output_json: Path) -> None:
         _assert_regular_file(output_json, label="Existing export JSON")
     if output_sidecar.exists() or output_sidecar.is_symlink():
         _assert_regular_tree(output_sidecar, label="Existing asset sidecar")
+        if not output_json.exists() and any(output_sidecar.iterdir()):
+            raise ValueError(f"Existing folder has no matching JSON. Choose another export name: {output_sidecar}")
 
-    with tempfile.TemporaryDirectory(
-        prefix=f".{output_json.stem}-backup-",
-        dir=output_json.parent,
-    ) as temporary:
-        backup_root = Path(temporary)
+    with _publication_backup(output_json) as backup_root:
         backup_json = backup_root / output_json.name
         backup_sidecar = backup_root / output_sidecar.name
         had_json = output_json.exists()
@@ -112,7 +134,7 @@ def publish_staged_bundle(staged_json: Path, output_json: Path) -> None:
                 installed_sidecar = True
             staged_json.replace(output_json)
             installed_json = True
-        except Exception:
+        except BaseException:
             if installed_json and output_json.exists():
                 _remove_installed_path(output_json)
             if installed_sidecar and output_sidecar.exists():
@@ -131,11 +153,8 @@ def publish_staged_directory(staged_dir: Path, output_dir: Path) -> None:
     if output_dir.exists() or output_dir.is_symlink():
         _assert_regular_tree(output_dir, label="Existing output directory")
 
-    with tempfile.TemporaryDirectory(
-        prefix=f".{output_dir.name}-backup-",
-        dir=output_dir.parent,
-    ) as temporary:
-        backup = Path(temporary) / output_dir.name
+    with _publication_backup(output_dir) as backup_root:
+        backup = backup_root / output_dir.name
         had_output = output_dir.exists()
         installed = False
         if had_output:
@@ -143,7 +162,7 @@ def publish_staged_directory(staged_dir: Path, output_dir: Path) -> None:
         try:
             staged_dir.rename(output_dir)
             installed = True
-        except Exception:
+        except BaseException:
             if installed and output_dir.exists():
                 _remove_installed_path(output_dir)
             if had_output and backup.exists():
@@ -206,6 +225,22 @@ def referenced_local_names(items: list[dict[str, Any]]) -> list[Path]:
             seen.add(normalized)
             names.append(relative)
     return names
+
+
+def asset_inventory(items: list[dict[str, Any]], json_path: Path) -> dict[str, dict[str, Any]]:
+    """Fingerprint referenced files by portable relative name, never a staging path."""
+    root = sidecar_path(json_path)
+    names = referenced_local_names(items)
+    if names or root.exists() or _is_link_or_reparse(root):
+        _assert_regular_tree(root, label="Export asset sidecar")
+    inventory = {}
+    for relative in names:
+        path = root / relative
+        _assert_regular_file(path, label="Referenced asset")
+        with path.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        inventory[relative.as_posix()] = {"size": path.stat().st_size, "sha256": digest}
+    return inventory
 
 
 def copy_referenced_sidecar(

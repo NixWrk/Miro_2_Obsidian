@@ -30,10 +30,18 @@ py-modules = ["Miro_2_Obsidian_GUI"]
 miro2obsidian = ["schemas/v1/*.json", "schemas/v1/fixtures/*.json", "schemas/v1/fixtures/*/*.canvas"]
 
 [tool.setuptools.data-files]
+"share/miro2obsidian/docs" = ["docs/start.html"]
+"share/miro2obsidian/docs/guide" = ["docs/guide/*.png"]
+"share/miro2obsidian/canvas-zoom-unlock" = [
+    "tools/obsidian_plugins/canvas-zoom-unlock/manifest.json",
+    "tools/obsidian_plugins/canvas-zoom-unlock/main.js",
+    "tools/obsidian_plugins/canvas-zoom-unlock/styles.css",
+]
 "share/miro2obsidian/websdk" = [
     "tools/miro_websdk_exporter/index.html",
     "tools/miro_websdk_exporter/panel.html",
     "tools/miro_websdk_exporter/exporter.js",
+    "tools/miro_websdk_exporter/handoff.js",
     "tools/miro_websdk_exporter/theme.css",
     "tools/miro_websdk_exporter/ui.js",
     "tools/miro_websdk_exporter/icon-outline.svg",

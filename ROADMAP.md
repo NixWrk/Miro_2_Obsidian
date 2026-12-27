@@ -40,7 +40,27 @@ export; the old in-tree plugin specification is historical.
 - Repository maintenance, board-format, and Miro import agent skills.
 - The plugin was extracted on 2026-09-24; both products share the schema.
 
-## Import automation awaiting integration
+## Import automation in this working build
+
+This checkout integrates the loopback capture server and browser handoff
+from `52c0ec4` with the current exporter, GUI and CLI. Both the automatic and
+manual paths use the same validated merge. The offline browser test covers
+a single link and a list. A live board with a connected app is still needed.
+The separate token lifecycle and local MCP service remain outside this build.
+
+## Optional remote Miro MCP and enterprise exports
+
+- [x] Add an opt-in Miro MCP client for independent board observations. Both
+  the combined export and the standalone snapshot have simulated service tests.
+- [ ] Verify OAuth, actual tool schemas, coverage and quota behavior on an
+  authorized live board. The test network returned HTTP 403 before sign-in.
+- Deferred, low priority. [Enterprise Board Export](https://developers.miro.com/reference/board-export)
+  could be attached as an independently checked ZIP. It is limited to
+  Enterprise organizations with eDiscovery access. Administrators can already
+  use Miro's own archive workflow. Revisit if an organization needs cross-checks
+  against its existing archive. No Discovery credentials or jobs are used here.
+
+## Original branch scope and pending checks
 
 The seven commits from `ebc7b85` through `52c0ec4` on
 `origin/claude/magical-franklin-8q3t48` are not in `main` as of this review.

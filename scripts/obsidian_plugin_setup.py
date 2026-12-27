@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import shutil
+import sys
 import tempfile
 import urllib.error
 import urllib.request
@@ -17,6 +18,8 @@ from scripts.miro_export_bundle import is_link_or_reparse
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 ZOOM_UNLOCK_SOURCE = REPO_ROOT / "tools" / "obsidian_plugins" / "canvas-zoom-unlock"
+if not ZOOM_UNLOCK_SOURCE.is_dir():
+    ZOOM_UNLOCK_SOURCE = Path(sys.prefix) / "share" / "miro2obsidian" / "canvas-zoom-unlock"
 
 ADVANCED_CANVAS_ID = "advanced-canvas"
 ADVANCED_CANVAS_REPO = "Developer-Mike/obsidian-advanced-canvas"

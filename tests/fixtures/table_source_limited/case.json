@@ -8,6 +8,8 @@
   "assertions": {
     "node_count": 2,
     "edge_count": 0,
+    "render_text_fits": ["table-1", "cell-1"],
+    "no_overlapping_nodes": [{"types": ["text"]}],
     "absent_node_ids": [
       "format-1"
     ],
